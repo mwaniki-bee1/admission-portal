@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" >
+    <title>Fee Payment - Student Portal</title>
+    <!-- External Neumorphism stylesheet -->
+    <link rel="stylesheet" href="dashboard.css" >
+  </head>
+  <body>
+    <!-- Top Navigation -->
+    <nav class="top-nav">
+      <div class="nav-logo">
+        <h2>StudentPortal</h2>
+      </div>
+      <ul class="nav-menu">
+        <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+        <li class="nav-item">
+          Finance ▾
+          <div class="dropdown">
+            <a href="fee-payment.html">Fee Payment</a>
+            <a href="#">Proforma</a>
+            <a href="#">Fee Statement</a>
+            <a href="#">Consolidated Fee Report</a>
+            <a href="#">Fee Statement PDF</a>
+            <a href="#">Fee Structure</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          Academics ▾
+          <div class="dropdown">
+            <a href="registration.html">Semester Registration</a>
+            <a href="unit-registration.html">Registration of Units</a>
+            <a href="result-slip.html">Academic Result Slip</a>
+            <a href="exam-cards.html">Exam Cards</a>
+            <a href="registered-units.html">Registered Units</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          Accommodation ▾
+          <div class="dropdown">
+            <a href="room-booking.html">Room Booking</a>
+            <a href="repair-requests.html">Repair Requests</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          Student Requests ▾
+          <div class="dropdown">
+            <a href="call-off.html">Call Off</a>
+            <a href="defer.html">Defer</a>
+            <a href="retake-supp-special.html">Retake / Supp / Special</a>
+            <a href="resumption-of-studies.html">Resumption of Studies</a>
+            <a href="withdrawal-from-institution.html">Withdrawal from University</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          Clearance ▾
+          <div class="dropdown">
+            <a href="withdrawal-clearance.html">Withdrawal Clearance</a>
+            <a href="graduation-clearance.html">Graduation Clearance</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          Downloads ▾
+          <div class="dropdown">
+            <a href="admission-letter.html">Admission Letter</a>
+          </div>
+        </li>
+      </ul>
+      <button type="button" id="logoutBtn" class="logout-btn">Log Out</button>
+    </nav>
+
+    <!-- Main Payment Container -->
+    <main class="dashboard-container">
+      <div class="page-header">
+        <h1>Fee Payment</h1>
+        <p>Make tuition and accommodation payments securely via M-Pesa.</p>
+      </div>
+
+      <!-- Payment Grid -->
+      <div class="payment-grid">
+        <!-- 1. M-Pesa Express Form -->
+        <section class="neu-card">
+          <div class="card-header">
+            <h2>M-Pesa Express (STK Push)</h2>
+            <img
+              src="https://upload.wikimedia.org/wikipedia/commons/1/15/M-PESA_LOGO-01.svg"
+              alt="M-Pesa Logo"
+              width="80"
+            >
+          </div>
+          <form id="mpesaForm" class="neu-form">
+            <div class="form-group">
+    <label for="payCategory">Payment Votehead / Purpose</label>
+    <select id="payCategory" class="neu-input-field" required>
+        <option value="Tuition">Tuition &amp; Statutory Fees</option>
+        <option value="Hostel">Hostel Accommodation (KES 6,500)</option>
+        <option value="Exam_Retake">Supplementary / Retake Fee (KES 1,500)</option>
+        <option value="Other">Other Institutional Levy</option>
+    </select>
+</div>
+            <div class="form-group">
+              <label for="payAmount">Amount to Pay (Ksh)</label>
+              <input
+                type="number"
+                id="payAmount"
+                class="neu-input-field"
+                placeholder="e.g., 15000"
+                required
+                min="1"
+              >
+            </div>
+            <div class="form-group">
+              <label for="payPhone">M-Pesa Phone Number</label>
+              <input
+                type="tel"
+                id="payPhone"
+                class="neu-input-field"
+                placeholder="07XX XXX XXX"
+                required
+              >
+            </div>
+            <button type="submit" class="action-btn mpesa-btn">
+              Send Prompt to Phone
+            </button>
+          </form>
+        </section>
+
+        <!-- 2. Manual Paybill Instructions -->
+        <section class="neu-card">
+          <h2>Manual Paybill Option</h2>
+          <p class="instruction-desc">
+            If the M-Pesa prompt does not appear, use these manual instructions:
+          </p>
+          <ol class="instruction-list">
+            <li>
+              Go to M-Pesa menu and select <strong>Lipa na M-Pesa</strong>.
+            </li>
+            <li>Select <strong>Paybill</strong>.</li>
+            <li>
+              Enter Business Number: <span class="highlight-text">123456</span>
+            </li>
+            <li>
+              Enter Account Number:
+              <span class="highlight-text" id="paybillAcc"
+                >Your Admission No.</span
+              >
+            </li>
+            <li>Enter the Amount you wish to pay.</li>
+            <li>Enter your M-Pesa PIN and confirm.</li>
+          </ol>
+          <div class="verify-section">
+            <button type="button" class="action-btn verify-btn">
+              Verify Manual Payment
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- 3. Recent Transactions Table -->
+      <section class="neu-card">
+        <h2 class="section-heading">Recent Transactions</h2>
+        <div class="table-responsive">
+          <table class="neu-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Transaction Code</th>
+                <th>Description</th>
+                <th>Amount (Ksh)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="transactionTableBody">
+              <tr>
+                <td>12 Oct 2026</td>
+                <td>QWE123RTY4</td>
+                <td>Tuition Fee Payment</td>
+                <td>45,000.00</td>
+                <td><span class="status-badge success">Successful</span></td>
+              </tr>
+              <tr>
+                <td>05 Sep 2026</td>
+                <td>ASD567FGH8</td>
+                <td>Accommodation Fee</td>
+                <td>12,500.00</td>
+                <td><span class="status-badge success">Successful</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- External JavaScript for Firebase Auth and navigation logic -->
+    <script type="module" src="dashboard.js"></script>
+    <script type="module" src="fee-payment.js"></script>
+  </body>
+</html>

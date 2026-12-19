@@ -1,0 +1,522 @@
+      /* Base Neumorphism Theme */
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      body {
+        background: #e0e5ec;
+        color: #3d4468;
+        line-height: 1.6;
+        min-height: 100vh;
+        padding-bottom: 50px;
+      }
+      a {
+        text-decoration: none;
+        color: inherit;
+      }
+
+      /* Dropdown Navigation */
+      .top-nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 40px;
+        background: #e0e5ec;
+        box-shadow:
+          8px 8px 20px #bec3cf,
+          -8px -8px 20px #ffffff;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+      }
+      .nav-logo h2 {
+        color: #3d4468;
+        font-weight: 700;
+        letter-spacing: 1px;
+      }
+      .nav-menu {
+        display: flex;
+        gap: 25px;
+        list-style: none;
+        align-items: center;
+      }
+      .nav-item {
+        position: relative;
+        padding: 10px 0;
+        font-weight: 600;
+        color: #565d7b;
+        cursor: pointer;
+        transition: color 0.3s;
+      }
+      .nav-item:hover {
+        color: #3d4468;
+      }
+
+      .dropdown {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        background: #e0e5ec;
+        min-width: 220px;
+        border-radius: 15px;
+        box-shadow:
+          8px 8px 20px #bec3cf,
+          -8px -8px 20px #ffffff;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(10px);
+        transition: all 0.3s ease;
+        display: flex;
+        flex-direction: column;
+        padding: 10px 0;
+        z-index: 101;
+      }
+      .nav-item:hover .dropdown {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+      }
+      .dropdown a {
+        padding: 10px 20px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #565d7b;
+        transition:
+          background 0.2s,
+          color 0.2s;
+      }
+      .dropdown a:hover {
+        color: #3d4468;
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      .logout-btn {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 12px;
+        background: #e0e5ec;
+        color: #b91c1c;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow:
+          4px 4px 10px #bec3cf,
+          -4px -4px 10px #ffffff;
+        transition: all 0.2s ease;
+      }
+      .logout-btn:hover {
+        transform: translateY(-2px);
+        box-shadow:
+          6px 6px 15px #bec3cf,
+          -6px -6px 15px #ffffff;
+      }
+      .logout-btn:active {
+        transform: translateY(0);
+        box-shadow:
+          inset 3px 3px 6px #bec3cf,
+          inset -3px -3px 6px #ffffff;
+      }
+
+      /* Main Dashboard Container */
+      .dashboard-container {
+        max-width: 1100px;
+        margin: 40px auto 0;
+        padding: 0 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 30px;
+      }
+
+      /* Neumorphic Card Base */
+      .neu-card {
+        background: #e0e5ec;
+        border-radius: 20px;
+        padding: 30px;
+        box-shadow:
+          12px 12px 24px #bec3cf,
+          -12px -12px 24px #ffffff;
+      }
+
+      /* 1. Profile Section */
+      .profile-section {
+        display: flex;
+        align-items: center;
+        gap: 25px;
+      }
+      .profile-img-container {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        padding: 5px;
+        background: #e0e5ec;
+        box-shadow:
+          inset 4px 4px 8px #bec3cf,
+          inset -4px -4px 8px #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .profile-img-container img {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+      }
+      .profile-details h1 {
+        font-size: 1.8rem;
+        color: #3d4468;
+        margin-bottom: 5px;
+      }
+      .profile-details p {
+        color: #565d7b;
+        font-weight: 600;
+        font-size: 1rem;
+      }
+      .level-badge {
+        display: inline-block;
+        padding: 5px 12px;
+        margin-top: 5px;
+        background: #e0e5ec;
+        border-radius: 8px;
+        box-shadow:
+          3px 3px 6px #bec3cf,
+          -3px -3px 6px #ffffff;
+        font-size: 12px;
+        font-weight: 700;
+        color: #6366f1;
+      }
+
+      /* 2. Financial Summary */
+      .finance-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 25px;
+      }
+      .finance-card {
+        text-align: center;
+        padding: 25px;
+        border-radius: 20px;
+        background: #e0e5ec;
+        box-shadow:
+          8px 8px 16px #bec3cf,
+          -8px -8px 16px #ffffff;
+        transition: transform 0.2s;
+      }
+      .finance-card h3 {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #565d7b;
+        margin-bottom: 10px;
+      }
+      .finance-card h2 {
+        font-size: 1.8rem;
+        color: #3d4468;
+      }
+      .finance-card.actionable {
+        cursor: pointer;
+        border: 1px solid transparent;
+      }
+      .finance-card.actionable:hover {
+        transform: translateY(-3px);
+        box-shadow:
+          12px 12px 20px #bec3cf,
+          -12px -12px 20px #ffffff;
+      }
+      .finance-card.actionable h2 {
+        color: #00c896;
+      } /* Highlight for the pay button */
+
+      /* 3. Personal Info Section */
+      .info-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        border-bottom: 2px solid rgba(190, 195, 207, 0.5);
+        padding-bottom: 15px;
+      }
+      .info-header h2 {
+        font-size: 1.4rem;
+        color: #3d4468;
+      }
+      .update-btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 10px;
+        background: #e0e5ec;
+        color: #6366f1;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow:
+          4px 4px 10px #bec3cf,
+          -4px -4px 10px #ffffff;
+        transition: all 0.2s ease;
+      }
+      .update-btn:hover {
+        box-shadow:
+          6px 6px 15px #bec3cf,
+          -6px -6px 15px #ffffff;
+        transform: translateY(-2px);
+      }
+      .update-btn:active {
+        box-shadow:
+          inset 3px 3px 6px #bec3cf,
+          inset -3px -3px 6px #ffffff;
+        transform: translateY(0);
+      }
+
+      .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      .info-item {
+        display: flex;
+        flex-direction: column;
+      }
+      .info-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #565d7b;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .info-value {
+        font-size: 15px;
+        color: #3d4468;
+        font-weight: 500;
+        background: transparent;
+        padding: 5px 0;
+      }
+
+      @media (max-width: 768px) {
+        .nav-menu {
+          display: none;
+        } /* Add a hamburger menu logic for mobile later */
+        .info-grid {
+          grid-template-columns: 1fr;
+        }
+        .profile-section {
+          flex-direction: column;
+          text-align: center;
+        }
+      }
+        /* Nav */
+        .top-nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 40px; background: #e0e5ec; box-shadow: 8px 8px 20px #bec3cf, -8px -8px 20px #ffffff; margin-bottom: 40px; }
+        .nav-links a { margin: 0 15px; text-decoration: none; color: #565d7b; font-weight: 500; }
+        .nav-links a.active, .nav-links a:hover { color: #3d4468; font-weight: 600; }
+        .logout-btn { padding: 8px 16px; border: none; border-radius: 10px; background: #e0e5ec; color: #b91c1c; font-weight: 600; cursor: pointer; box-shadow: 4px 4px 10px #bec3cf, -4px -4px 10px #ffffff; transition: all 0.2s ease; }
+        .logout-btn:hover { transform: translateY(-2px); }
+
+        /* Container */
+        .dashboard-container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        .welcome-header { margin-bottom: 40px; }
+        .welcome-header h1 { font-size: 2.5rem; margin-bottom: 8px; }
+
+        /* Cards */
+        .summary-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; }
+        .card { background: #e0e5ec; border-radius: 20px; padding: 30px; box-shadow: 12px 12px 24px #bec3cf, -12px -12px 24px #ffffff; }
+        .card h3 { color: #565d7b; font-size: 1rem; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px; }
+        .card h2 { font-size: 2rem; margin-bottom: 10px; }
+        
+        .status-cleared { color: #00c896; }
+        .pay-btn { margin-top: 15px; width: 100%; padding: 12px; border: none; border-radius: 10px; background: #6366f1; color: white; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+        .pay-btn:hover { opacity: 0.9; }
+        
+        .notification-list { list-style-position: inside; color: #565d7b; }
+        .notification-list li { margin-bottom: 10px; }
+        /* Mobile Responsiveness */
+@media (max-width: 768px) {
+    .top-nav { 
+        flex-direction: column; 
+        padding: 20px; 
+        gap: 15px; 
+        text-align: center;
+    }
+    .nav-links { 
+        display: flex; 
+        flex-wrap: wrap; 
+        justify-content: center; 
+        gap: 10px; 
+    }
+    .nav-links a { 
+        margin: 5px; 
+        font-size: 0.9rem; 
+    }
+    .welcome-header h1 { 
+        font-size: 1.8rem; 
+    }
+    .dashboard-container {
+        padding: 0 15px;
+    }
+}
+/* Classes extracted from inline styles */
+.instruction-desc { margin-bottom: 20px; color: #565d7b; font-size: 14px; }
+.section-heading { margin-bottom: 20px; }
+/* --- PROFORMA PAGE STYLES --- */
+.action-bar { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
+.inline-select { display: flex; flex-direction: row !important; align-items: center; gap: 15px; margin-bottom: 0 !important; }
+.inline-select label { margin-bottom: 0; }
+.inline-select select { padding: 10px 15px; }
+
+.invoice-header { display: flex; justify-content: space-between; border-bottom: 2px solid rgba(190, 195, 207, 0.5); padding-bottom: 20px; margin-bottom: 20px; }
+.uni-name { color: #3d4468; font-size: 1.6rem; margin-bottom: 5px; }
+.document-title { text-align: right; }
+.document-title h2 { color: #6366f1; margin-bottom: 10px; letter-spacing: 1px; }
+
+.student-invoice-details { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 30px; }
+.align-right { text-align: right !important; }
+.invoice-table th { background: rgba(190, 195, 207, 0.2); }
+.total-row td { border-top: 2px solid rgba(190, 195, 207, 0.8); font-size: 1.1rem; color: #3d4468; padding-top: 20px; }
+
+.invoice-footer { margin-top: 40px; color: #565d7b; font-size: 13px; }
+.signatures { display: flex; justify-content: space-between; margin-top: 50px; }
+.sign-block { width: 200px; text-align: center; }
+.sign-line { border-bottom: 1px solid #3d4468; margin-bottom: 5px; }
+
+/* Print Layout Optimization */
+@media print {
+    body { background: white; color: black; padding: 0; margin: 0; }
+    .no-print { display: none !important; }
+    .dashboard-container { margin: 0; padding: 0; max-width: 100%; }
+    .neu-card { background: transparent; box-shadow: none; border: none; padding: 0; }
+    .invoice-table th { background: transparent; border-bottom: 1px solid black; }
+    .invoice-table td, .total-row td { border-color: black; }
+}
+/* --- FEE STATEMENT PAGE STYLES --- */
+.statement-filters { display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap; }
+.filter-group { display: flex; flex-direction: column; gap: 5px; }
+.filter-group label { font-size: 13px; font-weight: 600; color: #565d7b; text-transform: uppercase; }
+.date-input { padding: 10px 15px; width: 160px; }
+.filter-btn { width: auto; margin-top: 0; padding: 10px 20px; }
+
+.statement-top-section { display: flex; justify-content: space-between; gap: 30px; margin-bottom: 30px; flex-wrap: wrap; }
+.statement-details { margin-bottom: 0; flex: 1; }
+
+.statement-summary-box { 
+    background: rgba(190, 195, 207, 0.2); border-radius: 12px; padding: 20px; 
+    min-width: 280px; display: flex; flex-direction: column; gap: 10px;
+    border: 1px solid rgba(190, 195, 207, 0.5);
+}
+.summary-item { display: flex; justify-content: space-between; font-size: 14px; color: #565d7b; }
+.summary-value { font-weight: 600; color: #3d4468; }
+.summary-item.total { border-top: 1px solid rgba(190, 195, 207, 0.5); padding-top: 10px; margin-top: 5px; font-size: 16px; }
+.summary-item.total .summary-label { font-weight: 700; color: #3d4468; }
+
+.ledger-table th, .ledger-table td { font-size: 14px; }
+.highlight-row { background: rgba(190, 195, 207, 0.15); }
+.success-text { color: #00c896 !important; font-weight: 600; }
+.balance-credit { color: #6366f1 !important; font-weight: 700; }
+
+@media print {
+    .statement-summary-box { background: transparent; border: 1px solid black; }
+    .success-text, .balance-credit { color: black !important; }
+}
+/* --- CONSOLIDATED REPORT PAGE STYLES --- */
+.consolidated-table td { padding: 18px 15px; }
+.grand-total td { border-top: 3px double rgba(190, 195, 207, 0.8) !important; font-size: 1.15rem; }
+/* --- FEE STRUCTURE PAGE STYLES --- */
+.ml-15 { margin-left: 15px; }
+.structure-details { text-align: center; margin-bottom: 30px; border-bottom: 2px solid rgba(190, 195, 207, 0.3); padding-bottom: 20px; }
+.programme-title { color: #3d4468; font-size: 1.4rem; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+.cohort-title { color: #6366f1; font-weight: 600; font-size: 1.1rem; }
+
+.structure-table .table-section-header td { 
+    background: rgba(190, 195, 207, 0.3); 
+    color: #3d4468; 
+    font-size: 15px; 
+    padding: 12px 15px; 
+    border-top: 2px solid rgba(190, 195, 207, 0.6);
+}
+
+@media (max-width: 768px) {
+    .ml-15 { margin-left: 0; }
+}
+/* --- MOBILE NAVIGATION --- */
+.menu-toggle {
+    display: none;
+    font-size: 1.8rem;
+    cursor: pointer;
+    color: #3d4468;
+    user-select: none;
+}
+
+@media (max-width: 768px) {
+    .menu-toggle {
+        display: block; /* Show hamburger on mobile */
+    }
+
+    .top-nav {
+        flex-wrap: wrap;
+        position: relative;
+    }
+
+    .nav-menu {
+        display: none; /* Hide default menu */
+        flex-direction: column;
+        width: 100%;
+        background: #e0e5ec;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        padding: 10px 0;
+        box-shadow: 9px 9px 16px rgb(163,177,198,0.6), -9px -9px 16px rgba(255,255,255, 0.5);
+        border-radius: 0 0 12px 12px;
+        z-index: 1000;
+    }
+
+    .nav-menu.active {
+        display: flex; /* Show menu when toggled */
+    }
+
+    .nav-item {
+        padding: 15px 20px;
+        width: 100%;
+        text-align: left;
+    }
+
+    /* Force dropdowns to display inline on mobile */
+    .dropdown {
+        position: relative;
+        display: none;
+        box-shadow: none;
+        padding-left: 20px;
+        width: 100%;
+    }
+
+    .nav-item:hover .dropdown {
+        display: flex;
+    }
+}
+/* Style for profile inputs to blend in when disabled */
+.profile-input:disabled {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: #4a5568;
+    padding: 0;
+    font-size: 16px;
+    font-weight: 500;
+    appearance: none; /* Removes dropdown arrow on select when disabled */
+}
+
+/* Style for profile inputs when editing */
+.profile-input:not(:disabled) {
+    background: #e0e5ec;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 12px;
+    box-shadow: inset 3px 3px 6px #b8b9be, inset -3px -3px 6px #fff;
+    width: 100%;
+    color: #4a5568;
+}
+
+/* Visually indicate fields that can never be changed */
+.locked-input {
+    opacity: 0.7;
+    cursor: not-allowed;
+}

@@ -1,0 +1,96 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Default deny across entire bucket
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getDept() {
+      return isAuthenticated() && request.auth.token.keys().hasAny(['department'])
+        ? request.auth.token.department
+        : '';
+    }
+
+    function getCenter() {
+      return isAuthenticated() && request.auth.token.keys().hasAny(['centerId'])
+        ? request.auth.token.centerId
+        : '';
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() && (getDept() == 'super_admin' || getDept() == 'EXECUTIVE');
+    }
+
+    function isFinance() {
+      return isAuthenticated() && (isSuperAdmin() || getDept() == 'finance' || getDept() == 'FINANCE');
+    }
+
+    function isWelfare() {
+      return isAuthenticated() && (isSuperAdmin() || getDept() == 'welfare' || getDept() == 'SERVICES');
+    }
+
+    function isValidUpload() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)|application/pdf');
+    }
+
+    // Look up authoritative student profile (`students/{admissionNo}`) for owner & centerId verification
+    function studentDocExists(admissionNo) {
+      return firestore.exists(/databases/(default)/documents/students/$(admissionNo));
+    }
+
+    function studentData(admissionNo) {
+      return firestore.get(/databases/(default)/documents/students/$(admissionNo)).data;
+    }
+
+    function isMatchingStudent(admissionNo) {
+      return isAuthenticated()
+        && studentDocExists(admissionNo)
+        && (
+          studentData(admissionNo).get('uid', '') == request.auth.uid ||
+          studentData(admissionNo).get('authUid', '') == request.auth.uid
+        );
+    }
+
+    function isAuthorizedStaffForStudent(admissionNo, requiredRole) {
+      return isSuperAdmin() || (
+        requiredRole
+        && studentDocExists(admissionNo)
+        && getCenter() != ''
+        && studentData(admissionNo).get('centerId', '') == getCenter()
+      );
+    }
+
+    // Student ID Card & Admission Letter Activation Proofs
+    match /student_ids/{admissionNo}/{fileName} {
+      allow read: if isMatchingStudent(admissionNo)
+        || isAuthorizedStaffForStudent(admissionNo, isWelfare());
+      allow write: if isValidUpload()
+        && (
+          isMatchingStudent(admissionNo)
+          || isAuthorizedStaffForStudent(admissionNo, isWelfare())
+        );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Student Physical Bank / Counter Receipt Dispute Scans
+    match /receipt_disputes/{admissionNo}/{fileName} {
+      allow read: if isMatchingStudent(admissionNo)
+        || isAuthorizedStaffForStudent(admissionNo, isFinance());
+      allow write: if isValidUpload()
+        && (
+          isMatchingStudent(admissionNo)
+          || isAuthorizedStaffForStudent(admissionNo, isFinance())
+        );
+      allow delete: if isSuperAdmin();
+    }
+  }
+}

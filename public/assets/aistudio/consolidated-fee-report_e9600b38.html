@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consolidated Fee Report - Kangaru VTC Student Portal</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <nav class="top-nav no-print">
+        <div class="nav-logo">
+            <h2>StudentPortal</h2>
+        </div>
+        <div class="menu-toggle" id="mobile-menu">☰</div>
+        <ul class="nav-menu" id="nav-menu">
+            <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+            <li class="nav-item">Finance ▾
+                <div class="dropdown">
+                    <a href="fee-payment.html">Fee Payment</a>
+                    <a href="proforma.html">Proforma</a>
+                    <a href="fee-statement.html">Fee Statement</a>
+                    <a href="consolidated-fee-report.html">Consolidated Fee Report</a>
+                    <a href="fee-structure.html">Fee Structure</a>
+                </div>
+            </li>
+            <li class="nav-item">Academics ▾
+                <div class="dropdown">
+                    <a href="semester-registration.html">Semester Registration</a>
+                    <a href="unit-registration.html">Registration of Units</a>
+                    <a href="result-slip.html">Academic Result Slip</a>
+                    <a href="exam-cards.html">Exam Cards</a>
+                    <a href="registered-units.html">Registered Units</a>
+                </div>
+            </li>
+            <li class="nav-item">Accommodation ▾
+                <div class="dropdown">
+                    <a href="room-booking.html">Room Booking</a>
+                    <a href="repair-requests.html">Repair Requests</a>
+                </div>
+            </li>
+            <li class="nav-item">Student Requests ▾
+                <div class="dropdown">
+                    <a href="call-off.html">Call Off</a>
+                    <a href="defer.html">Defer</a>
+                    <a href="retake-supp-special.html">Retake / Supp / Special</a>
+                    <a href="resumption-of-studies.html">Resumption of Studies</a>
+                    <a href="withdrawal-from-institution.html">Withdrawal from Institution</a>
+                </div>
+            </li>
+            <li class="nav-item">Clearance ▾
+                <div class="dropdown">
+                    <a href="withdrawal-clearance.html">Withdrawal Clearance</a>
+                    <a href="graduation-clearance.html">Graduation Clearance</a>
+                </div>
+            </li>
+            <li class="nav-item">Downloads ▾
+                <div class="dropdown">
+                    <a href="admission-letter.html">Admission Letter</a>
+                </div>
+            </li>
+        </ul>
+        <button type="button" id="logoutBtn" class="logout-btn">Log Out</button>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="dashboard-container">
+        <div class="page-header no-print">
+            <h1>Consolidated Fee Report</h1>
+            <p>A complete historical summary of your billed fees, M-Pesa payments, and balances across all academic terms.</p>
+        </div>
+
+        <!-- Controls / Actions -->
+        <div class="action-bar no-print" style="justify-content: flex-end;">
+            <div class="print-actions">
+                <button type="button" class="action-btn mpesa-btn" onclick="window.print()">🖨️ Print Report</button>
+            </div>
+        </div>
+
+        <!-- Printable Report Area -->
+        <section class="neu-card printable-area">
+            <div class="invoice-header">
+                <div class="university-details">
+                    <h2 class="uni-name">Kangaru Vocational Training Centre</h2>
+                    <p>Office of Finance</p>
+                    <p>Embu, Kenya</p>
+                    <p><strong>TVETA Reg No:</strong> TVETA/PUBLIC/VTC/0085/2021</p>
+                </div>
+                <div class="document-title">
+                    <h2>CONSOLIDATED REPORT</h2>
+                    <p><strong>Generated On:</strong> <span id="reportGeneratedDate">--</span></p>
+                </div>
+            </div>
+
+            <div class="student-invoice-details">
+                <div class="info-item">
+                    <span class="info-label">Student Name:</span>
+                    <span id="reportStudentName" class="info-value">Loading...</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Admission No:</span>
+                    <span id="reportAdmNo" class="info-value">--</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Programme:</span>
+                    <span id="reportProgramme" class="info-value">--</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Current Stage:</span>
+                    <span id="reportCurrentStage" class="info-value">--</span>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="neu-table invoice-table consolidated-table">
+                    <thead>
+                        <tr>
+                            <th>Academic Year</th>
+                            <th>Academic Term</th>
+                            <th class="align-right">Total Billed (Ksh)</th>
+                            <th class="align-right">Total Paid (Ksh)</th>
+                            <th class="align-right">Closing Balance (Ksh)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="consolidatedTableBody">
+                        <tr><td colspan="5" style="text-align: center;">Compiling consolidated financial summary...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="invoice-footer">
+                <p><em>* A negative balance (CR) indicates an overpayment that has been carried forward to the next term.</em></p>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="consolidated-fee-report.js"></script>
+</body>
+</html>

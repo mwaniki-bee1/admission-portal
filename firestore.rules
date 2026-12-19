@@ -1,0 +1,620 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny safety net (zero time-based test rules)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Identity, Verified Custom Claims & Validation Helpers
+    // -------------------------------------------------------------------------
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128;
+    }
+
+    function isValidNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isValidPositiveNumber(val, maxVal) {
+      return val is number && val > 0 && val <= maxVal;
+    }
+
+    function isValidKenyanPhone(phone) {
+      return phone is string && phone.matches('^254[17][0-9]{8}$');
+    }
+
+    // Exclusively trust Firebase Auth Custom Claims (set via Admin SDK / scripts/setStaffClaims.ts)
+    function getDept() {
+      return isAuthenticated() && request.auth.token.keys().hasAny(['department'])
+        ? request.auth.token.department
+        : '';
+    }
+
+    function getCenter() {
+      return isAuthenticated() && request.auth.token.keys().hasAny(['centerId'])
+        ? request.auth.token.centerId
+        : '';
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() && (
+        getDept() == 'super_admin' ||
+        getDept() == 'EXECUTIVE'
+      );
+    }
+
+    function isAcademics() {
+      return isAuthenticated() && (
+        isSuperAdmin() ||
+        getDept() == 'academics' ||
+        getDept() == 'ACADEMICS'
+      );
+    }
+
+    function isFinance() {
+      return isAuthenticated() && (
+        isSuperAdmin() ||
+        getDept() == 'finance' ||
+        getDept() == 'FINANCE'
+      );
+    }
+
+    function isWelfare() {
+      return isAuthenticated() && (
+        isSuperAdmin() ||
+        getDept() == 'welfare' ||
+        getDept() == 'SERVICES'
+      );
+    }
+
+    function isStaff() {
+      return isSuperAdmin() || isAcademics() || isFinance() || isWelfare();
+    }
+
+    // Guardrail 2: Branch / MCA Empowerment Center isolation
+    function isSameCenter(targetCenterId) {
+      return isSuperAdmin() || (getCenter() == 'all' && isSuperAdmin()) || (
+        targetCenterId is string && getCenter() != '' && getCenter() == targetCenterId
+      );
+    }
+
+    // Ownership helper: verified email + permanently claimed admission ownership
+    function hasVerifiedEmail() {
+      return isAuthenticated()
+        && request.auth.token.keys().hasAny(['email_verified'])
+        && request.auth.token.email_verified == true
+        && request.auth.token.keys().hasAny(['email'])
+        && request.auth.token.email is string;
+    }
+
+    function isVerifiedStudentOwnerData(data) {
+      return hasVerifiedEmail()
+        && data != null
+        && data.accountClaimed == true
+        && data.claimStatus == 'claimed'
+        && data.claimedUid == request.auth.uid;
+    }
+
+    function isVerifiedStudentDocOwner(studentId) {
+      return isVerifiedStudentOwnerData(
+        get(/databases/$(database)/documents/students/$(studentId)).data
+      );
+    }
+
+    // Admission-number-in-Gmail & expectedGmail matching helpers (pure CEL v2)
+    function cleanEmailLocal(emailLower) {
+      return emailLower.split('@')[0].replace('[._\\-]', '');
+    }
+
+    function cleanAdmissionKey(admNo) {
+      return admNo.lower().replace('[^a-z0-9]', '');
+    }
+
+    function isGmailAddress(emailLower) {
+      return emailLower.matches('^[^@]+@(gmail\\.com|googlemail\\.com)$');
+    }
+
+    function isValidStudentClaimGmail(admNo, expectedGmail) {
+      return (
+        expectedGmail is string &&
+        expectedGmail != '' &&
+        isGmailAddress(request.auth.token.email.lower()) &&
+        request.auth.token.email.lower() == expectedGmail.lower()
+      ) || (
+        (!(expectedGmail is string) || expectedGmail == '') &&
+        isGmailAddress(request.auth.token.email.lower()) &&
+        cleanAdmissionKey(admNo).size() >= 6 &&
+        cleanEmailLocal(request.auth.token.email.lower()).matches('.*' + cleanAdmissionKey(admNo) + '.*')
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Staff Directory (`users/{uid}`) - Read-only to owner for claimsUpdatedAt sync
+    // -------------------------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isAuthenticated() && (request.auth.uid == uid || isSuperAdmin());
+      allow list: if isSuperAdmin();
+      allow create, update, delete: if isSuperAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Campuses & MCA Empowerment Centers Registry (`centers/{centerId}`)
+    // -------------------------------------------------------------------------
+    match /centers/{centerId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isSuperAdmin() && isValidId(centerId);
+    }
+
+    // -------------------------------------------------------------------------
+    // Guardrail 1 & Anti-Squatting: Pre-Approved Admissions (`students/{studentId}`)
+    // - ONLY Academics / Super Admin can create pre-registered student records.
+    // - Students & unauthenticated/unclaimed Gmail users CANNOT create `students/*` docs.
+    // - `list` is restricted to Staff (center-scoped) or the verified `claimedUid` owner.
+    // - `get` allows verified users to check unclaimed docs or their own claimed doc.
+    // - `admissionNo`, `centerId`, `departmentCode`, `admissionYear`, `programType` are immutable.
+    // - `feeBalance`, `totalBilled`, `totalPaid`, `examCardApproved`, `grades` cannot be altered by students.
+    // -------------------------------------------------------------------------
+    match /students/{studentId} {
+      allow get: if isSuperAdmin()
+        || (isStaff() && (resource == null || isSameCenter(existing().get('centerId', ''))))
+        || (resource != null && isVerifiedStudentOwnerData(existing()))
+        || (
+          hasVerifiedEmail() && (
+            resource == null || (
+              existing().get('accountClaimed', false) == false &&
+              existing().get('claimedUid', null) == null
+            )
+          )
+        );
+
+      allow list: if isSuperAdmin()
+        || (isStaff() && isSameCenter(existing().centerId))
+        || isVerifiedStudentOwnerData(existing());
+
+      allow create: if isValidId(studentId)
+        && isAcademics()
+        && isSameCenter(incoming().centerId)
+        && incoming().keys().hasAll([
+          'admissionNo',
+          'fullName',
+          'centerId',
+          'departmentCode',
+          'admissionYear',
+          'programType',
+          'accountClaimed',
+          'claimedUid',
+          'claimStatus'
+        ])
+        && isValidNonEmptyString(incoming().admissionNo, 40)
+        && incoming().admissionNo.matches('^[A-Z0-9/\\-]+$')
+        && isValidNonEmptyString(incoming().fullName, 120)
+        && isValidNonEmptyString(incoming().centerId, 64)
+        && isValidNonEmptyString(incoming().departmentCode, 24)
+        && isValidNonEmptyString(incoming().admissionYear, 8)
+        && incoming().programType in ['tvet_regular', 'empowerment_center']
+        && incoming().accountClaimed == false
+        && incoming().claimedUid == null
+        && incoming().claimStatus == 'unclaimed'
+        && (!incoming().keys().hasAny(['expectedGmail']) || incoming().expectedGmail is string && incoming().expectedGmail.size() <= 160)
+        && (!incoming().keys().hasAny(['phone']) || incoming().phone == '' || isValidKenyanPhone(incoming().phone));
+
+      allow update: if (
+        // Academics / Super Admin updates (immutable identity/origin fields enforced)
+        isAcademics()
+        && isSameCenter(existing().centerId)
+        && isSameCenter(incoming().centerId)
+        && incoming().get('admissionNo', '') == existing().get('admissionNo', '')
+        && incoming().get('centerId', '') == existing().get('centerId', '')
+        && incoming().get('departmentCode', '') == existing().get('departmentCode', '')
+        && incoming().get('admissionYear', '') == existing().get('admissionYear', '')
+        && incoming().get('programType', '') == existing().get('programType', '')
+        && (!incoming().keys().hasAny(['phone']) || incoming().phone == '' || isValidKenyanPhone(incoming().phone))
+        && (
+          isSuperAdmin() || (
+            incoming().get('feeBalance', 0) == existing().get('feeBalance', 0) &&
+            incoming().get('totalBilled', 0) == existing().get('totalBilled', 0) &&
+            incoming().get('totalPaid', 0) == existing().get('totalPaid', 0)
+          )
+        )
+      ) || (
+        // Finance updates (strictly balance & exam card clearance only)
+        isFinance()
+        && isSameCenter(existing().centerId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['feeBalance', 'totalBilled', 'totalPaid', 'examCardApproved'])
+      ) || (
+        // Welfare updates (strictly accountActivated boolean)
+        isWelfare()
+        && isSameCenter(existing().centerId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['accountActivated'])
+        && incoming().accountActivated is bool
+      ) || (
+        // One-time instant Gmail claim (verified Gmail matching expectedGmail or admissionNo convention)
+        hasVerifiedEmail()
+        && existing().get('accountClaimed', false) == false
+        && existing().get('claimedUid', null) == null
+        && isValidStudentClaimGmail(existing().admissionNo, existing().get('expectedGmail', ''))
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'claimedUid',
+          'accountClaimed',
+          'claimStatus',
+          'accountActivated',
+          'email',
+          'claimedAt',
+          'pendingClaimUid',
+          'pendingClaimEmail',
+          'pendingClaimAt'
+        ])
+        && incoming().claimedUid == request.auth.uid
+        && incoming().accountClaimed == true
+        && incoming().claimStatus == 'claimed'
+        && incoming().accountActivated == true
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && incoming().pendingClaimUid == null
+        && incoming().pendingClaimEmail == null
+      ) || (
+        // Pending verification hold (mismatched Gmail; keeps claimedUid == null & accountClaimed == false)
+        hasVerifiedEmail()
+        && existing().get('accountClaimed', false) == false
+        && existing().get('claimedUid', null) == null
+        && existing().get('claimStatus', 'unclaimed') == 'unclaimed'
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'claimStatus',
+          'pendingClaimUid',
+          'pendingClaimEmail',
+          'pendingClaimAt'
+        ])
+        && incoming().claimStatus == 'pending_verification'
+        && incoming().pendingClaimUid == request.auth.uid
+        && incoming().pendingClaimEmail.lower() == request.auth.token.email.lower()
+      ) || (
+        // Verified claimed student safe self-updates (blocks financial, claim, and grade tampering)
+        isVerifiedStudentOwnerData(existing())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'phone',
+          'email',
+          'nextOfKin',
+          'idPhotoUrl',
+          'profilePicBase64',
+          'idNumber',
+          'gender',
+          'dob',
+          'registeredUnits',
+          'lastRegisteredAt',
+          'studyMode',
+          'currentStage',
+          'partTimeMonths'
+        ])
+        && (!incoming().keys().hasAny(['phone']) || incoming().phone == '' || isValidKenyanPhone(incoming().phone))
+        && (!incoming().keys().hasAny(['email']) || isValidNonEmptyString(incoming().email, 160))
+        && (!incoming().keys().hasAny(['nextOfKin']) || isValidNonEmptyString(incoming().nextOfKin, 120))
+      );
+
+      allow delete: if isSuperAdmin();
+
+      // Compatibility subcollection with Student Portal M-Pesa Daraja requests
+      match /transactions/{txId} {
+        allow read: if (isFinance() && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId))
+          || isSuperAdmin()
+          || isVerifiedStudentDocOwner(studentId);
+        allow create: if isValidId(txId) && (
+          (isFinance() && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId) && isValidPositiveNumber(incoming().amount, 500000))
+          || (
+            isVerifiedStudentDocOwner(studentId)
+            && isValidPositiveNumber(incoming().amount, 250000)
+            && !(incoming().type == 'CREDIT' && incoming().status == 'Successful')
+          )
+        );
+        allow update: if isFinance()
+          && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId)
+          && existing().status == 'Pending Confirmation'
+          && incoming().status in ['Successful', 'Rejected'];
+        allow delete: if false;
+      }
+
+      match /requests/{reqId} {
+        allow read: if (isStaff() && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId))
+          || isVerifiedStudentDocOwner(studentId);
+        allow create: if isVerifiedStudentDocOwner(studentId)
+          && isValidId(reqId)
+          && incoming().status == 'Pending';
+        allow update: if (isWelfare() || isAcademics())
+          && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId);
+        allow delete: if false;
+      }
+
+      match /accommodation/{accId} {
+        allow read: if (isWelfare() && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId))
+          || isVerifiedStudentDocOwner(studentId);
+        allow create: if isValidId(accId) && (
+          (isWelfare() && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId))
+          || isVerifiedStudentDocOwner(studentId)
+        );
+        allow update: if isWelfare()
+          && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId);
+        allow delete: if false;
+      }
+
+      match /repairs/{repId} {
+        allow read: if (isWelfare() && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId))
+          || isVerifiedStudentDocOwner(studentId);
+        allow create: if isVerifiedStudentDocOwner(studentId) && isValidId(repId);
+        allow update: if isWelfare()
+          && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId);
+        allow delete: if false;
+      }
+
+      match /results/{termId} {
+        allow read: if (isAcademics() && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId))
+          || (isVerifiedStudentDocOwner(studentId) && existing().get('status', '') == 'Published');
+        allow create, update: if isAcademics()
+          && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId);
+        allow delete: if false;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Pending Gmail Claim Verification Queue (`admission_claims/{claimUid}`)
+    // -------------------------------------------------------------------------
+    match /admission_claims/{claimUid} {
+      allow read: if (hasVerifiedEmail() && request.auth.uid == claimUid)
+        || (isAcademics() && isSameCenter(existing().centerId));
+      allow create: if hasVerifiedEmail()
+        && request.auth.uid == claimUid
+        && incoming().uid == request.auth.uid
+        && incoming().email.lower() == request.auth.token.email.lower()
+        && incoming().claimStatus == 'pending_verification'
+        && isValidNonEmptyString(incoming().admissionNo, 40)
+        && isValidNonEmptyString(incoming().admissionDocId, 64)
+        && isValidNonEmptyString(incoming().centerId, 64);
+      allow update: if isAcademics()
+        && isSameCenter(existing().centerId)
+        && incoming().uid == existing().uid
+        && incoming().claimStatus in ['claimed', 'unclaimed'];
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Academics Collections (Courses, Academic Results, Result Slips, Exam Cards)
+    // -------------------------------------------------------------------------
+    match /courses/{courseId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAcademics() && isValidId(courseId) && isValidNonEmptyString(incoming().name, 160);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /academic_results/{resultId} {
+      allow read: if isAuthenticated() && (
+        (isStaff() && isSameCenter(existing().centerId)) ||
+        (hasVerifiedEmail() && existing().get('status', '') == 'Published' && (existing().get('uid', '') == request.auth.uid || existing().get('authUid', '') == request.auth.uid))
+      );
+      allow create, update: if isAcademics()
+        && isValidId(resultId)
+        && isSameCenter(incoming().centerId);
+      allow delete: if false; // Append-only academic results retention
+    }
+
+    match /result_slips/{slipId} {
+      allow read: if isAuthenticated() && (
+        (isStaff() && isSameCenter(existing().centerId)) ||
+        (hasVerifiedEmail() && existing().get('status', '') == 'Published' && (existing().get('uid', '') == request.auth.uid || existing().get('authUid', '') == request.auth.uid))
+      );
+      allow create, update: if isAcademics()
+        && isValidId(slipId)
+        && isSameCenter(incoming().centerId);
+      allow delete: if false; // Append-only academic result slips
+    }
+
+    match /exam_cards/{cardId} {
+      allow read: if isAuthenticated() && (
+        (isStaff() && isSameCenter(existing().centerId)) ||
+        (hasVerifiedEmail() && existing().get('uid', '') == request.auth.uid)
+      );
+      allow create, update: if isAcademics() && isValidId(cardId) && isSameCenter(incoming().centerId);
+      allow delete: if isSuperAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Finance Collections (Append-only Ledgers, Payments, Opening Balances, Adjustments)
+    // -------------------------------------------------------------------------
+    match /payments/{paymentId} {
+      allow read: if isAuthenticated() && (
+        (isFinance() && isSameCenter(existing().get('centerId', ''))) ||
+        isSuperAdmin() ||
+        (hasVerifiedEmail() && (existing().get('studentUid', '') == request.auth.uid || existing().get('uid', '') == request.auth.uid))
+      );
+      // Production M-Pesa Daraja callbacks write via Admin SDK; manual counter postings via Finance staff
+      allow create: if isFinance()
+        && isValidId(paymentId)
+        && isSameCenter(incoming().centerId)
+        && isValidPositiveNumber(incoming().amount, 500000);
+      allow update, delete: if false; // Immutable payments log
+    }
+
+    match /fee_ledgers/{ledgerId} {
+      allow read: if isAuthenticated() && (
+        (isStaff() && isSameCenter(existing().get('centerId', ''))) ||
+        (hasVerifiedEmail() && (existing().get('studentUid', '') == request.auth.uid || existing().get('uid', '') == request.auth.uid))
+      );
+      allow create: if isFinance()
+        && isValidId(ledgerId)
+        && isSameCenter(incoming().centerId)
+        && isValidPositiveNumber(incoming().amount, 500000);
+      allow update, delete: if false; // Append-only ledger
+    }
+
+    match /ledger_entries/{entryId} {
+      allow read: if isAuthenticated() && (
+        (isStaff() && isSameCenter(existing().centerId)) ||
+        (hasVerifiedEmail() && (existing().get('studentId', '') == request.auth.uid || existing().get('uid', '') == request.auth.uid))
+      );
+      allow create: if isFinance()
+        && isValidId(entryId)
+        && isSameCenter(incoming().centerId)
+        && isValidPositiveNumber(incoming().amount, 500000)
+        && isValidNonEmptyString(incoming().admissionNo, 40)
+        && isValidNonEmptyString(incoming().receiptRef, 64);
+      allow update, delete: if false; // Append-only ledger
+    }
+
+    match /balance_adjustments/{adjId} {
+      allow read: if isStaff() && isSameCenter(existing().centerId);
+      allow create: if isFinance()
+        && isValidId(adjId)
+        && isSameCenter(incoming().centerId)
+        && isValidPositiveNumber(incoming().amount, 500000);
+      allow update, delete: if false; // Append-only adjustment records
+    }
+
+    match /opening_balances/{obId} {
+      allow read: if isStaff() && isSameCenter(existing().centerId);
+      allow create: if isFinance()
+        && isValidId(obId)
+        && isSameCenter(incoming().centerId)
+        && isValidPositiveNumber(incoming().amount, 500000);
+      allow update, delete: if false; // Append-only opening balances
+    }
+
+    match /receipt_disputes/{disputeId} {
+      allow read: if isAuthenticated() && (
+        (isStaff() && isSameCenter(existing().centerId)) ||
+        (hasVerifiedEmail() && existing().get('studentUid', '') == request.auth.uid)
+      );
+      allow create: if hasVerifiedEmail()
+        && isValidId(disputeId)
+        && incoming().studentUid == request.auth.uid
+        && isValidPositiveNumber(incoming().claimedAmount, 500000)
+        && incoming().status == 'Pending';
+      allow update: if isFinance()
+        && isSameCenter(existing().centerId)
+        && existing().status == 'Pending'
+        && incoming().status in ['Approved', 'Rejected'];
+      allow delete: if isSuperAdmin();
+    }
+
+    match /fee_structures/{structureId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isFinance() && isValidId(structureId) && isSameCenter(incoming().centerId);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /proformas/{proformaId} {
+      allow read: if isStaff() && isSameCenter(existing().centerId);
+      allow create, update: if isFinance()
+        && isValidId(proformaId)
+        && isSameCenter(incoming().centerId)
+        && isValidPositiveNumber(incoming().totalAmount, 500000);
+      allow delete: if isSuperAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Student Welfare Collections (Activations, Hostels, Repairs, Requests, Clearances)
+    // -------------------------------------------------------------------------
+    match /activations/{actId} {
+      allow read: if isWelfare() && isSameCenter(existing().centerId);
+      allow create: if hasVerifiedEmail()
+        && isValidId(actId)
+        && incoming().status == 'Pending'
+        && (!incoming().keys().hasAny(['phone']) || isValidKenyanPhone(incoming().phone));
+      allow update: if isWelfare()
+        && isSameCenter(existing().centerId)
+        && incoming().status in ['Approved', 'Rejected'];
+      allow delete: if isSuperAdmin();
+    }
+
+    match /hostel_rooms/{roomId} {
+      allow read: if isStaff() && isSameCenter(existing().centerId);
+      allow create, update: if isWelfare() && isValidId(roomId) && isSameCenter(incoming().centerId);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /repairs/{repairId} {
+      allow read: if isAuthenticated() && (
+        (isStaff() && isSameCenter(existing().centerId)) ||
+        (hasVerifiedEmail() && existing().get('studentUid', '') == request.auth.uid)
+      );
+      allow create: if hasVerifiedEmail() && isValidId(repairId) && incoming().studentUid == request.auth.uid;
+      allow update: if isWelfare() && isSameCenter(existing().centerId);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /student_requests/{reqId} {
+      allow read: if isAuthenticated() && (
+        (isStaff() && isSameCenter(existing().centerId)) ||
+        (hasVerifiedEmail() && existing().get('studentUid', '') == request.auth.uid)
+      );
+      allow create: if hasVerifiedEmail() && isValidId(reqId) && incoming().studentUid == request.auth.uid;
+      allow update: if (isWelfare() || isAcademics()) && isSameCenter(existing().centerId);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /clearances/{clrId} {
+      allow read: if isStaff() && isSameCenter(existing().centerId);
+      allow create: if isStaff() && isValidId(clrId) && isSameCenter(incoming().centerId);
+      allow update: if isStaff() && isSameCenter(existing().centerId);
+      allow delete: if isSuperAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Operations Collections (Calendar, Events & Intakes, Kanban)
+    // -------------------------------------------------------------------------
+    match /calendar_events/{evtId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isStaff() && isValidId(evtId);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /intake_events/{evtId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isStaff() && isValidId(evtId);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /kanban_items/{itemId} {
+      allow read: if isStaff() && isSameCenter(existing().centerId);
+      allow create, update: if isStaff() && isValidId(itemId) && isSameCenter(incoming().centerId);
+      allow delete: if isSuperAdmin();
+    }
+
+    // -------------------------------------------------------------------------
+    // Immutable Administrative Audit Trail (`audit_logs/{logId}`)
+    // Staff and verified student claim attempts may append valid audit entries
+    // matching their UID & server timestamp.
+    // Only Super Admin may read; updates and deletes are strictly forbidden.
+    // -------------------------------------------------------------------------
+    match /audit_logs/{logId} {
+      allow read: if isSuperAdmin();
+      allow create: if isValidId(logId)
+        && isAuthenticated()
+        && incoming().performedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isValidNonEmptyString(incoming().actionType, 64)
+        && isValidNonEmptyString(incoming().targetCollection, 64)
+        && isValidNonEmptyString(incoming().targetDocId, 128)
+        && isValidNonEmptyString(incoming().summary, 500)
+        && (
+          (isStaff() && isSameCenter(incoming().centerId)) ||
+          (
+            hasVerifiedEmail() &&
+            incoming().actionType in ['STUDENT_CLAIM_ATTEMPT', 'STUDENT_CLAIM_PENDING', 'STUDENT_CLAIM_VERIFIED'] &&
+            incoming().targetCollection in ['students', 'admission_claims']
+          )
+        );
+      allow update, delete: if false;
+    }
+  }
+}

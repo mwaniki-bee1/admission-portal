@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academics Admin Dashboard - Kangaru VTC</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <style>
+        :root {
+            --kvtc-green: #007a3d;
+            --kvtc-green-soft: rgba(0, 122, 61, 0.12);
+            --kvtc-blue: #1e3a8a;
+            --kvtc-blue-soft: rgba(30, 58, 138, 0.12);
+            --kvtc-red: #c81e1e;
+            --kvtc-red-soft: rgba(200, 30, 30, 0.12);
+            --kvtc-gold: #d97706;
+            --kvtc-gold-soft: rgba(217, 119, 6, 0.14);
+        }
+
+        .admin-banner {
+            border-top: 5px solid var(--kvtc-blue);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .tab-bar {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 12px 22px;
+            border-radius: 12px;
+            border: none;
+            background: #e0e5ec;
+            color: #3d4468;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 5px 5px 10px #bec3cf, -5px -5px 10px #ffffff;
+        }
+        .tab-btn.active {
+            box-shadow: inset 4px 4px 8px #bec3cf, inset -4px -4px 8px #ffffff;
+            color: var(--kvtc-blue);
+            border-bottom: 3px solid var(--kvtc-green);
+        }
+        .btn-green {
+            background: linear-gradient(135deg, #008a45, #006633);
+            color: #fff;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 4px 4px 8px #bec3cf, -4px -4px 8px #ffffff;
+        }
+        .btn-blue {
+            background: linear-gradient(135deg, #1e3a8a, #172554);
+            color: #fff;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 4px 4px 8px #bec3cf, -4px -4px 8px #ffffff;
+        }
+        .btn-danger-sm {
+            background: var(--kvtc-red-soft);
+            color: var(--kvtc-red);
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .pill.green { background: var(--kvtc-green-soft); color: var(--kvtc-green); }
+        .pill.gold  { background: var(--kvtc-gold-soft); color: var(--kvtc-gold); }
+    </style>
+</head>
+<body>
+
+    <nav class="top-nav">
+        <div class="nav-logo">
+            <h2>KVTC <span style="color: #007a3d;">Academics</span></h2>
+        </div>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <span id="adminNameBadge" class="pill green">Academic Registrar</span>
+            <button type="button" id="adminLogoutBtn" class="logout-btn">Log Out</button>
+        </div>
+    </nav>
+
+    <main class="dashboard-container">
+        <section class="neu-card admin-banner">
+            <div>
+                <h1 style="color: var(--kvtc-blue); font-size: 22px;">Office of the Registrar (Academic Affairs)</h1>
+                <p style="color: #565d7b; font-size: 14px;">Enter &amp; publish trainee assessment results or moderate KNEC / NITA course modules.</p>
+            </div>
+            <span class="pill gold">TVETA/PUBLIC/VTC/0085/2021</span>
+        </section>
+
+        <!-- Mode Switcher Tabs -->
+        <div class="tab-bar">
+            <button type="button" class="tab-btn active" id="tabResultsBtn">📊 1. Marks Entry &amp; Publish Results</button>
+            <button type="button" class="tab-btn" id="tabCurriculumBtn">📚 2. Moderate Course Units</button>
+        </div>
+
+        <!-- TAB 1: MARKS ENTRY & PUBLISH RESULTS -->
+        <section class="neu-card" id="resultsPanel">
+            <h3 style="color: var(--kvtc-blue); margin-bottom: 15px;">Enter &amp; Publish Trainee Results</h3>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                <div>
+                    <label for="studentSelect" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Select Trainee:</label>
+                    <select id="studentSelect" class="neu-input-field">
+                        <option value="">Loading students...</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="adminTermSelect" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Academic Period:</label>
+                    <select id="adminTermSelect" class="neu-input-field">
+                        <option value="2026-2027-Term1">2026/2027 - Term 1</option>
+                        <option value="2026-2027-Term2">2026/2027 - Term 2</option>
+                        <option value="2026-2027-Term3">2026/2027 - Term 3</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Current Publication Status:</label>
+                    <div style="padding-top: 8px;">
+                        <span id="currentResultStatus" class="pill gold">No Marks Entered</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="studentMetaBox" style="margin-bottom: 15px; font-size: 13px; color: #565d7b;"></div>
+
+            <div class="table-responsive">
+                <table class="neu-table">
+                    <thead>
+                        <tr>
+                            <th>Unit Code</th>
+                            <th>Module Title</th>
+                            <th style="width: 130px;">Score (0–100)</th>
+                            <th>Auto Grade</th>
+                            <th>Remark</th>
+                        </tr>
+                    </thead>
+                    <tbody id="marksEntryBody">
+                        <tr><td colspan="5" style="text-align: center;">Select a student above to load registered units.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                <div style="flex: 1; min-width: 240px;">
+                    <label for="overallRemarkInput" style="font-size: 13px; font-weight: 600;">Board Recommendation:</label>
+                    <input type="text" id="overallRemarkInput" class="neu-input-field" value="COMPETENT — PASS" style="margin-top: 5px;">
+                </div>
+                <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end;">
+                    <button type="button" id="saveDraftBtn" class="btn-blue">Save Draft (Hidden)</button>
+                    <button type="button" id="publishResultsBtn" class="btn-green">✓ Publish Results to Student</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: COURSE & UNIT CURRICULUM MODERATOR -->
+        <section class="neu-card" id="curriculumPanel" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px;">
+                <div>
+                    <h3 style="color: var(--kvtc-blue);">Course Curriculum Moderator</h3>
+                    <p style="font-size: 13px; color: #565d7b;">Add, edit, or remove trade modules. Changes apply immediately on student registration &amp; exam cards.</p>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 20px; max-width: 480px;">
+                <label for="adminCourseSelect" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Select KNEC / NITA Programme:</label>
+                <select id="adminCourseSelect" class="neu-input-field"></select>
+            </div>
+
+            <div class="table-responsive">
+                <table class="neu-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 140px;">Unit Code</th>
+                            <th>Module Title</th>
+                            <th style="width: 160px;">Assessment Type</th>
+                            <th style="width: 110px;">Core Unit?</th>
+                            <th style="width: 90px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="curriculumEditorBody"></tbody>
+                </table>
+            </div>
+
+            <div style="margin-top: 18px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                <button type="button" id="addUnitRowBtn" class="tab-btn">+ Add New Module</button>
+                <button type="button" id="saveCurriculumBtn" class="btn-green">✓ Save Course Curriculum</button>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="admin-academics.js"></script>
+</body>
+</html>

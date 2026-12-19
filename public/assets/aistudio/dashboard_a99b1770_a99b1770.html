@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" >
+    <title>Student Portal - Dashboard</title>
+    <link rel="stylesheet" href="dashboard.css">
+  </head>
+  <body>
+    <!-- Top Navigation with Dropdowns -->
+    <nav class="top-nav">
+      <div class="nav-logo">
+        <h2>StudentPortal</h2>
+      </div>
+      <div class="menu-toggle" id="mobile-menu">☰</div>
+
+    <ul class="nav-menu" id="nav-menu">
+
+        <li class="nav-item">Dashboard</li>
+        <li class="nav-item">
+          Finance ▾
+          <div class="dropdown">
+            <a href="fee-payment.html">Fee Payment</a>
+            <a href="proforma.html">Proforma</a>
+            <a href="fee-statement.html">Fee Statement</a>
+            <a href="consolidated-fee-report.html">Consolidated Fee Report</a>
+            <a href="fee-statement-pdf.html">Fee Statement PDF</a>
+            <a href="fee-structure.html">Fee Structure</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          Faculty ▾
+          <div class="dropdown">
+            <a href="registration.html">Semester Registration</a>
+            <a href="unit-registration.html">Registration of Units</a>
+            <a href="result-slip.html">Academic Result Slip</a>
+            <a href="exam-cards.html">Exam Cards</a>
+            <a href="registered-units.html">Registered Units</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          Hostels ▾
+          <div class="dropdown">
+            <a href="room-booking.html">Room Booking</a>
+            <a href="repair-requests.html">Repair Requests</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          Student Requests ▾
+          <div class="dropdown">
+            <a href="call-off.html">Call Off</a>
+            <a href="retake-supp-special.html">Retake / Supplementary</a>
+            <a href="defer.html">Defer</a>
+            <a href="resumption-of-studies.html">Resumption of Studies</a>
+            <a href="withdrawal-from-institution.html">Withdrawal from University</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          Check-out ▾
+          <div class="dropdown">
+            <a href="withdrawal-clearance.html">Withdrawal Clearance</a>
+            <a href="graduation-clearance.html">Graduation Clearance</a>
+          </div>
+        </li>
+        <li class="nav-item">
+          Resource center ▾
+          <div class="dropdown">
+            <a href="admission-letter.html">Admission Letter</a>
+          </div>
+        </li>
+      </ul>
+      <button id="logoutBtn" class="logout-btn" type="button">Log Out</button>
+    </nav>
+
+    <main class="dashboard-container">
+      <!-- 1. Profile Area (Top) -->
+      <section class="neu-card profile-section">
+        <div class="profile-img-container position-relative" id="avatarContainer" style="cursor: pointer;" title="Click to change profile picture">
+    <img
+        id="profileImage"
+        src="https://ui-avatars.com/api/?name=Student&background=bec3cf&color=3d4468"
+        alt="Profile Picture"
+    >
+    <input type="file" id="profilePicInput" accept="image/png, image/jpeg, image/jpg" style="display: none;">
+</div>
+        <div class="profile-details">
+          <h1 id="studentNameDisplay">Loading...</h1>
+          <p id="admissionNoDisplay">Loading...</p>
+          <p id="programmeDisplay">
+            Bachelor of Science in Information Technology
+          </p>
+          <span class="level-badge" id="levelDisplay">Y2S1</span>
+        </div>
+      </section>
+
+      <!-- 2. Financial Summary (Middle) -->
+      <section class="finance-grid">
+        <div class="finance-card">
+          <h3>Total Billed</h3>
+          <h2 id="totalBilledDisplay">Ksh. 0.00</h2>
+        </div>
+        <!-- Making Total Paid clickable to trigger M-Pesa/Payment flow -->
+        <a href="fee-payment.html" class="finance-card actionable" id="payFeesAction">
+          <h3>Total Paid (Click to Pay)</h3>
+          <h2 id="totalPaidDisplay">Ksh. 0.00</h2>
+        </a>
+        <div class="finance-card">
+          <h3>Balance</h3>
+          <h2 id="balanceDisplay">Ksh. 0.00</h2>
+        </div>
+      </section>
+
+      <!-- 3. Personal Information (Bottom) -->
+      <section class="neu-card">
+        <div class="info-header">
+          <h2>Personal Information</h2>
+          <button type="button" class="update-btn" id="updateProfileBtn">
+            Update Profile
+          </button>
+        </div>
+        <div class="row g-4">
+    <div class="col-md-6">
+        <p class="text-muted mb-1 text-uppercase small">Admission No:</p>
+        <!-- Locked field -->
+        <input type="text" id="admissionNoProfileDisplay" class="neu-input-field profile-input locked-input" value="--" disabled readonly>
+    </div>
+    <div class="col-md-6">
+        <p class="text-muted mb-1 text-uppercase small">ID Number:</p>
+        <input type="text" id="idNoDisplay" class="neu-input-field profile-input" value="--" disabled>
+    </div>
+    <div class="col-md-6">
+    <p class="text-muted mb-1 text-uppercase small">Full Name:</p>
+    <!-- Added locked-input and readonly -->
+    <input type="text" id="fullNameDisplay" class="neu-input-field profile-input locked-input" value="--" disabled readonly>
+</div>
+    <div class="col-md-6">
+        <p class="text-muted mb-1 text-uppercase small">Email Address:</p>
+        <!-- Locked field -->
+        <input type="text" id="emailDisplay" class="neu-input-field profile-input locked-input" value="--" disabled readonly>
+    </div>
+    <div class="col-md-6">
+        <p class="text-muted mb-1 text-uppercase small">Phone Number:</p>
+        <input type="text" id="phoneDisplay" class="neu-input-field profile-input" value="--" disabled>
+    </div>
+    <div class="col-md-6">
+        <p class="text-muted mb-1 text-uppercase small">Gender:</p>
+        <select id="genderDisplay" class="neu-input-field profile-input" disabled>
+            <option value="--">--</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+        </select>
+    </div>
+    <div class="col-md-6">
+        <p class="text-muted mb-1 text-uppercase small">Date of Birth:</p>
+        <input type="date" id="dobDisplay" class="neu-input-field profile-input" disabled>
+    </div>
+</div>
+      </section>
+    </main>
+
+    <!-- Keep your dashboard.js script link intact -->
+    <script type="module" src="dashboard.js"></script>
+  </body>
+</html>

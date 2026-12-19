@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fee Statement - Kangaru VTC Student Portal</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <nav class="top-nav no-print">
+        <div class="nav-logo">
+            <h2>StudentPortal</h2>
+        </div>
+        <div class="menu-toggle" id="mobile-menu">☰</div>
+        <ul class="nav-menu" id="nav-menu">
+            <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+            <li class="nav-item">Finance ▾
+                <div class="dropdown">
+                    <a href="fee-payment.html">Fee Payment</a>
+                    <a href="proforma.html">Proforma</a>
+                    <a href="fee-statement.html">Fee Statement</a>
+                    <a href="consolidated-fee-report.html">Consolidated Fee Report</a>
+                    <a href="fee-structure.html">Fee Structure</a>
+                </div>
+            </li>
+            <li class="nav-item">Academics ▾
+                <div class="dropdown">
+                    <a href="registration.html">Semester Registration</a>
+                    <a href="unit-registration.html">Registration of Units</a>
+                    <a href="result-slip.html">Academic Result Slip</a>
+                    <a href="exam-cards.html">Exam Cards</a>
+                    <a href="registered-units.html">Registered Units</a>
+                </div>
+            </li>
+            <li class="nav-item">Accommodation ▾
+                <div class="dropdown">
+                    <a href="room-booking.html">Room Booking</a>
+                    <a href="repair-requests.html">Repair Requests</a>
+                </div>
+            </li>
+            <li class="nav-item">Student Requests ▾
+                <div class="dropdown">
+                    <a href="call-off.html">Call Off</a>
+                    <a href="defer.html">Defer</a>
+                    <a href="retake-supp-special.html">Retake / Supp / Special</a>
+                    <a href="resumption-of-studies.html">Resumption of Studies</a>
+                    <a href="withdrawal-from-institution.html">Withdrawal from Institution</a>
+                </div>
+            </li>
+            <li class="nav-item">Clearance ▾
+                <div class="dropdown">
+                    <a href="withdrawal-clearance.html">Withdrawal Clearance</a>
+                    <a href="graduation-clearance.html">Graduation Clearance</a>
+                </div>
+            </li>
+            <li class="nav-item">Downloads ▾
+                <div class="dropdown">
+                    <a href="admission-letter.html">Admission Letter</a>
+                </div>
+            </li>
+        </ul>
+        <button type="button" id="logoutBtn" class="logout-btn">Log Out</button>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="dashboard-container">
+        <div class="page-header no-print">
+            <h1>Fee Statement</h1>
+            <p>View your detailed financial ledger, including all charges and M-Pesa payments.</p>
+        </div>
+
+        <!-- Statement Controls / Filters -->
+        <div class="action-bar no-print">
+            <form id="statementFilterForm" class="statement-filters inline-select">
+                <div class="filter-group">
+                    <label for="startDate">From:</label>
+                    <input type="date" id="startDate" class="neu-input-field date-input">
+                </div>
+                <div class="filter-group">
+                    <label for="endDate">To:</label>
+                    <input type="date" id="endDate" class="neu-input-field date-input">
+                </div>
+                <button type="submit" class="action-btn verify-btn filter-btn">Filter</button>
+                <button type="button" id="resetFilterBtn" class="logout-btn" style="color: #3d4468;">Reset</button>
+            </form>
+            <div class="print-actions">
+                <button type="button" class="action-btn mpesa-btn" onclick="window.print()">🖨️ Print Statement</button>
+            </div>
+        </div>
+
+        <!-- Printable Statement Area -->
+        <section class="neu-card printable-area">
+            <div class="invoice-header">
+                <div class="university-details">
+                    <h2 class="uni-name">Kangaru Vocational Training Centre</h2>
+                    <p>Office of Finance</p>
+                    <p>Embu, Kenya</p>
+                    <p><strong>TVETA Reg No:</strong> TVETA/PUBLIC/VTC/0085/2021</p>
+                </div>
+                <div class="document-title">
+                    <h2>OFFICIAL FEE STATEMENT</h2>
+                    <p><strong>Date Printed:</strong> <span id="stmtPrintDate">--</span></p>
+                </div>
+            </div>
+
+            <!-- Student Info & Statement Summary -->
+            <div class="statement-top-section">
+                <div class="student-invoice-details statement-details">
+                    <div class="info-item">
+                        <span class="info-label">Student Name:</span>
+                        <span class="info-value" id="stmtName">Loading...</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Admission No:</span>
+                        <span class="info-value" id="stmtAdmNo">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Programme:</span>
+                        <span class="info-value" id="stmtProgramme">--</span>
+                    </div>
+                </div>
+
+                <div class="statement-summary-box">
+                    <div class="summary-item">
+                        <span class="summary-label">Total Billed:</span>
+                        <span class="summary-value" id="stmtTotalBilled">Ksh. 0.00</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Total Paid:</span>
+                        <span class="summary-value success-text" id="stmtTotalPaid">Ksh. 0.00</span>
+                    </div>
+                    <div class="summary-item total">
+                        <span class="summary-label">Current Balance:</span>
+                        <span class="summary-value" id="stmtClosingBalance">Ksh. 0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ledger Table -->
+            <div class="table-responsive">
+                <table class="neu-table invoice-table ledger-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Reference</th>
+                            <th>Description</th>
+                            <th class="align-right">Debit (Charge)</th>
+                            <th class="align-right">Credit (Paid)</th>
+                            <th class="align-right">Running Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="statementTableBody">
+                        <tr><td colspan="6" style="text-align: center;">Loading ledger transactions...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="invoice-footer">
+                <p><em>* A negative balance (e.g., -500.00) indicates an overpayment (credit) in your account.</em></p>
+                <p><em>* Statement generated from the Kangaru VTC Student Portal on <span id="stmtFooterDate">--</span>.</em></p>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="fee-statement.js"></script>
+</body>
+</html>

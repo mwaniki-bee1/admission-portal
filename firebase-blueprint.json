@@ -1,0 +1,252 @@
+{
+  "entities": {
+    "CenterRecord": {
+      "title": "Center Record",
+      "description": "Kangaru VTC Main Campus or MCA Empowerment Center sub-branch with enabled services.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "shortName": { "type": "string" },
+        "type": { "type": "string", "enum": ["main", "empowerment"] },
+        "location": { "type": "string" },
+        "wardOrSubCounty": { "type": "string" },
+        "coordinatorName": { "type": "string" },
+        "coordinatorPhone": { "type": "string" },
+        "allowedServices": { "type": "array" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "name", "type", "allowedServices", "active"]
+    },
+    "StaffUser": {
+      "title": "Staff User",
+      "description": "RBAC staff identity linking Firebase Auth UID to department and centerId.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "pfNumber": { "type": "string" },
+        "title": { "type": "string" },
+        "department": { "type": "string", "enum": ["super_admin", "academics", "finance", "welfare"] },
+        "centerId": { "type": "string" }
+      },
+      "required": ["uid", "email", "department", "centerId"]
+    },
+    "StudentRecord": {
+      "title": "Student Record",
+      "description": "Pre-approved trainee master profile created exclusively by Academics or Super Admin (Guardrail 1).",
+      "type": "object",
+      "properties": {
+        "admissionNo": { "type": "string" },
+        "docId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "expectedGmail": { "type": "string" },
+        "centerId": { "type": "string" },
+        "departmentCode": { "type": "string" },
+        "admissionYear": { "type": "string" },
+        "programType": { "type": "string", "enum": ["tvet_regular", "empowerment_center"] },
+        "course": { "type": "string" },
+        "level": { "type": "string" },
+        "examBody": { "type": "string", "enum": ["KNEC", "NITA", "TVET CDACC"] },
+        "accountActivated": { "type": "boolean" },
+        "accountClaimed": { "type": "boolean" },
+        "claimedUid": { "type": ["string", "null"] },
+        "claimStatus": { "type": "string", "enum": ["unclaimed", "pending_verification", "claimed"] },
+        "registeredUnits": { "type": "array" }
+      },
+      "required": [
+        "admissionNo",
+        "docId",
+        "fullName",
+        "centerId",
+        "departmentCode",
+        "admissionYear",
+        "programType",
+        "course",
+        "accountClaimed",
+        "claimStatus"
+      ]
+    },
+    "AdmissionClaimRecord": {
+      "title": "Admission Claim Record",
+      "description": "Pending Gmail verification request submitted by a student whose Gmail did not match the Registrar expected convention.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "admissionNo": { "type": "string" },
+        "admissionDocId": { "type": "string" },
+        "centerId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "claimStatus": { "type": "string", "enum": ["unclaimed", "pending_verification", "claimed"] },
+        "mismatchReason": { "type": "string" },
+        "submittedAt": { "type": "string" },
+        "reviewedBy": { "type": "string" },
+        "reviewedAt": { "type": "string" }
+      },
+      "required": ["uid", "email", "admissionNo", "admissionDocId", "centerId", "claimStatus", "submittedAt"]
+    },
+    "LedgerTransactionRecord": {
+      "title": "Ledger Transaction Record",
+      "description": "Append-only financial transaction tagged with TVET- or CEC- Paybill accountReference.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "receiptRef": { "type": "string" },
+        "accountReference": { "type": "string" },
+        "admissionNo": { "type": "string" },
+        "centerId": { "type": "string" },
+        "programType": { "type": "string", "enum": ["tvet_regular", "empowerment_center"] },
+        "type": { "type": "string", "enum": ["DEBIT", "CREDIT"] },
+        "channel": { "type": "string" },
+        "amount": { "type": "number" },
+        "term": { "type": "string" },
+        "date": { "type": "string" }
+      },
+      "required": ["id", "receiptRef", "accountReference", "admissionNo", "centerId", "type", "amount"]
+    },
+    "ReceiptDisputeRecord": {
+      "title": "Receipt Dispute Record",
+      "description": "Student-uploaded physical receipt claim awaiting Finance verification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "disputeRef": { "type": "string" },
+        "admissionNo": { "type": "string" },
+        "centerId": { "type": "string" },
+        "claimedAmount": { "type": "number" },
+        "physicalReceiptNo": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] }
+      },
+      "required": ["id", "disputeRef", "admissionNo", "centerId", "claimedAmount", "status"]
+    },
+    "ClearanceStatusRecord": {
+      "title": "Clearance Status Record",
+      "description": "Multi-departmental clearance matrix across Academics, Finance, Welfare, and Workshop.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "admissionNo": { "type": "string" },
+        "centerId": { "type": "string" },
+        "academics": { "type": "string", "enum": ["Cleared", "Pending", "Hold"] },
+        "finance": { "type": "string", "enum": ["Cleared", "Pending", "Hold"] },
+        "welfare": { "type": "string", "enum": ["Cleared", "Pending", "Hold"] },
+        "workshop": { "type": "string", "enum": ["Cleared", "Pending", "Hold"] }
+      },
+      "required": ["id", "admissionNo", "centerId", "academics", "finance", "welfare", "workshop"]
+    },
+    "AuditLogRecord": {
+      "title": "Audit Log Record",
+      "description": "Immutable administrative action log for Principal / Super Admin oversight.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "actionType": { "type": "string" },
+        "targetCollection": { "type": "string" },
+        "targetDocId": { "type": "string" },
+        "admissionNo": { "type": "string" },
+        "centerId": { "type": "string" },
+        "department": { "type": "string", "enum": ["super_admin", "academics", "finance", "welfare"] },
+        "summary": { "type": "string" },
+        "performedByUid": { "type": "string" },
+        "performedByName": { "type": "string" },
+        "performedByEmail": { "type": "string" },
+        "performedAt": { "type": "string" }
+      },
+      "required": ["actionType", "targetCollection", "targetDocId", "centerId", "department", "summary", "performedByUid", "performedAt"]
+    }
+  },
+  "firestore": {
+    "/centers/{centerId}": {
+      "schema": { "$ref": "#/entities/CenterRecord" },
+      "description": "Kangaru VTC Main Campus and MCA Empowerment Centers."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StaffUser" },
+      "description": "Authoritative staff role and centerId mapping."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/StudentRecord" },
+      "description": "Trainee profiles managed exclusively by Academics and Super Admin."
+    },
+    "/courses/{courseId}": {
+      "schema": { "type": "object" },
+      "description": "KNEC, TVET CDACC, and NITA short-course catalog."
+    },
+    "/result_slips/{slipId}": {
+      "schema": { "type": "object" },
+      "description": "Migrated prior stage outcomes and term unit scores."
+    },
+    "/exam_cards/{cardId}": {
+      "schema": { "type": "object" },
+      "description": "Exam card eligibility and issuance status."
+    },
+    "/ledger_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerTransactionRecord" },
+      "description": "Append-only financial ledger with TVET-/CEC- tagging."
+    },
+    "/opening_balances/{obId}": {
+      "schema": { "type": "object" },
+      "description": "Verified pre-portal opening arrears and overpayments."
+    },
+    "/receipt_disputes/{disputeId}": {
+      "schema": { "$ref": "#/entities/ReceiptDisputeRecord" },
+      "description": "Physical receipt photo disputes awaiting Finance approval."
+    },
+    "/fee_structures/{structureId}": {
+      "schema": { "type": "object" },
+      "description": "Votehead fee schedules per center and course."
+    },
+    "/proformas/{proformaId}": {
+      "schema": { "type": "object" },
+      "description": "Sponsor and NG-CDF proforma invoices."
+    },
+    "/activations/{actId}": {
+      "schema": { "type": "object" },
+      "description": "Continuing trainee account activation claims."
+    },
+    "/hostel_rooms/{roomId}": {
+      "schema": { "type": "object" },
+      "description": "Main campus boarding room & bed allocations."
+    },
+    "/repairs/{repairId}": {
+      "schema": { "type": "object" },
+      "description": "Maintenance repair tickets."
+    },
+    "/student_requests/{reqId}": {
+      "schema": { "type": "object" },
+      "description": "Deferments, attachment letters, ID replacements, and course transfers."
+    },
+    "/clearances/{clrId}": {
+      "schema": { "$ref": "#/entities/ClearanceStatusRecord" },
+      "description": "Departmental trainee clearance signoffs."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "type": "object" },
+      "description": "Immutable M-Pesa Daraja and verified counter payments."
+    },
+    "/fee_ledgers/{ledgerId}": {
+      "schema": { "$ref": "#/entities/LedgerTransactionRecord" },
+      "description": "Append-only institutional fee ledger records."
+    },
+    "/balance_adjustments/{adjId}": {
+      "schema": { "type": "object" },
+      "description": "Append-only fee balance adjustments posted by Finance."
+    },
+    "/academic_results/{resultId}": {
+      "schema": { "type": "object" },
+      "description": "Append-only KNEC, CDACC, and NITA academic results."
+    },
+    "/admission_claims/{claimUid}": {
+      "schema": { "$ref": "#/entities/AdmissionClaimRecord" },
+      "description": "Anti-squatting Gmail verification queue awaiting Registrar approval."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogRecord" },
+      "description": "Append-only administrative security audit trail readable only by Super Admin."
+    }
+  }
+}

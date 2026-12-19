@@ -1,0 +1,140 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --kvtc-navy: #0f294a;
+  --kvtc-green: #15803d;
+  --kvtc-amber: #d97706;
+  --kvtc-crimson: #dc2626;
+  --kvtc-canvas: #f5f6fa;
+  --kvtc-surface: #ffffff;
+  --kvtc-border: #e5e7eb;
+  --kvtc-ink: #111827;
+}
+
+.dark {
+  --kvtc-canvas: #0b1120;
+  --kvtc-surface: #111827;
+  --kvtc-border: #1f2937;
+  --kvtc-ink: #f9fafb;
+}
+
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    background-color: var(--kvtc-canvas);
+    color: var(--kvtc-ink);
+  }
+
+  .font-mono-code {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-kes,
+  .font-tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Student Portal Neumorphism Theme */
+.student-portal-root,
+.student-portal-shell {
+  min-height: 100vh;
+  background-color: #e0e5ec;
+  color: #3d4468;
+}
+
+.neu-card {
+  background: #e0e5ec;
+  border-radius: 20px;
+  box-shadow: 12px 12px 24px #bec3cf, -12px -12px 24px #ffffff;
+}
+
+.neu-card-sm {
+  background: #e0e5ec;
+  border-radius: 14px;
+  box-shadow: 6px 6px 14px #bec3cf, -6px -6px 14px #ffffff;
+}
+
+.neu-inset {
+  background: #e0e5ec;
+  border-radius: 14px;
+  box-shadow: inset 5px 5px 10px #bec3cf, inset -5px -5px 10px #ffffff;
+}
+
+.neu-input {
+  background: #e0e5ec;
+  border: none;
+  border-radius: 12px;
+  color: #2d3553;
+  box-shadow: inset 4px 4px 8px #bec3cf, inset -4px -4px 8px #ffffff;
+  outline: none;
+  transition: box-shadow 0.2s ease;
+}
+
+.neu-input:focus {
+  box-shadow: inset 2px 2px 5px #bec3cf, inset -2px -2px 5px #ffffff, 0 0 0 2px rgba(30, 58, 138, 0.25);
+}
+
+.neu-btn {
+  background: #e0e5ec;
+  border: none;
+  border-radius: 12px;
+  box-shadow: 5px 5px 12px #bec3cf, -5px -5px 12px #ffffff;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.neu-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 7px 7px 16px #bec3cf, -7px -7px 16px #ffffff;
+}
+
+.neu-btn:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: inset 3px 3px 6px #bec3cf, inset -3px -3px 6px #ffffff;
+}
+
+.neu-btn-pressed {
+  background: #e0e5ec;
+  border-radius: 12px;
+  box-shadow: inset 4px 4px 8px #bec3cf, inset -4px -4px 8px #ffffff;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body,
+  .student-portal-root,
+  .student-portal-shell {
+    background: #ffffff !important;
+    color: #000000 !important;
+    min-height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-sheet,
+  .printable-area {
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .print-border {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: 1px solid #334155 !important;
+  }
+}

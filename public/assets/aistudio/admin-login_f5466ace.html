@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff &amp; Academics Login - Kangaru VTC</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .admin-login-box {
+            width: 100%;
+            max-width: 430px;
+            border-top: 5px solid #1e3a8a;
+        }
+        .staff-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            background: rgba(217, 119, 6, 0.14);
+            color: #d97706;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+        .btn-staff-login {
+            width: 100%;
+            padding: 13px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #1e3a8a, #007a3d);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            margin-top: 10px;
+            box-shadow: 5px 5px 10px #bec3cf, -5px -5px 10px #ffffff;
+        }
+    </style>
+</head>
+<body>
+    <div class="neu-card admin-login-box">
+        <span class="staff-badge">🔐 Office of the Academic Registrar</span>
+        <h2 style="color: #1e3a8a; margin-bottom: 6px;">Kangaru VTC Staff Portal</h2>
+        <p style="font-size: 13px; color: #565d7b; margin-bottom: 22px;">
+            Sign in with your authorized Academic Admin credentials to manage course units and publish exam results.
+        </p>
+
+        <form id="adminLoginForm">
+            <div style="margin-bottom: 16px;">
+                <label for="adminEmail" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Staff Email</label>
+                <input type="email" id="adminEmail" class="neu-input-field" placeholder="academics@kangaruvtc.ac.ke" required>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <label for="adminPassword" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Password</label>
+                <input type="password" id="adminPassword" class="neu-input-field" placeholder="••••••••" required>
+            </div>
+            <button type="submit" id="adminLoginBtn" class="btn-staff-login">Sign In to Academics Portal</button>
+        </form>
+
+        <div style="margin-top: 20px; text-align: center;">
+            <a href="index.html" style="font-size: 13px; color: #565d7b; text-decoration: none;">← Back to Student Login</a>
+        </div>
+    </div>
+
+    <script type="module">
+        import { signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { auth, db } from "./firebase-config.js";
+
+        const form = document.getElementById('adminLoginForm');
+        const btn = document.getElementById('adminLoginBtn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('adminEmail').value.trim();
+            const password = document.getElementById('adminPassword').value;
+
+            btn.textContent = "Verifying Staff Access...";
+            btn.disabled = true;
+
+            try {
+                const cred = await signInWithEmailAndPassword(auth, email, password);
+                const adminSnap = await getDoc(doc(db, "admins", cred.user.uid));
+
+                if (!adminSnap.exists()) {
+                    await signOut(auth);
+                    throw new Error("Access Denied: This account is not registered as an Academic Admin.");
+                }
+
+                window.location.replace("admin-academics.html");
+            } catch (err) {
+                alert(err.message);
+                btn.textContent = "Sign In to Academics Portal";
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

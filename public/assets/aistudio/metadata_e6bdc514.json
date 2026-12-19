@@ -1,0 +1,6 @@
+{
+  "name": "Kangaru VTC Student Portal",
+  "description": "Official Student & Academic Registrar Portal for Kangaru Vocational Training Centre with M-Pesa fee payments, statements, unit registration, exam cards, and result slips.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

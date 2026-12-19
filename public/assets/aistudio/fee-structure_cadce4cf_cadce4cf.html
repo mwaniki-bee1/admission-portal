@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fee Structure - Kangaru VTC Student Portal</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <nav class="top-nav no-print">
+        <div class="nav-logo">
+            <h2>StudentPortal</h2>
+        </div>
+        <div class="menu-toggle" id="mobile-menu">☰</div>
+        <ul class="nav-menu" id="nav-menu">
+            <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+            <li class="nav-item">Finance ▾
+                <div class="dropdown">
+                    <a href="fee-payment.html">Fee Payment</a>
+                    <a href="proforma.html">Proforma</a>
+                    <a href="fee-statement.html">Fee Statement</a>
+                    <a href="consolidated-fee-report.html">Consolidated Fee Report</a>
+                    <a href="fee-structure.html">Fee Structure</a>
+                </div>
+            </li>
+            <li class="nav-item">Academics ▾
+                <div class="dropdown">
+                    <a href="registration.html">Semester Registration</a>
+                    <a href="unit-registration.html">Registration of Units</a>
+                    <a href="result-slip.html">Academic Result Slip</a>
+                    <a href="exam-cards.html">Exam Cards</a>
+                    <a href="registered-units.html">Registered Units</a>
+                </div>
+            </li>
+            <li class="nav-item">Accommodation ▾
+                <div class="dropdown">
+                    <a href="room-booking.html">Room Booking</a>
+                    <a href="repair-requests.html">Repair Requests</a>
+                </div>
+            </li>
+            <li class="nav-item">Student Requests ▾
+                <div class="dropdown">
+                    <a href="call-off.html">Call Off</a>
+                    <a href="defer.html">Defer</a>
+                    <a href="retake-supp-special.html">Retake / Supp / Special</a>
+                    <a href="resumption-of-studies.html">Resumption of Studies</a>
+                    <a href="withdrawal-from-institution.html">Withdrawal from Institution</a>
+                </div>
+            </li>
+            <li class="nav-item">Clearance ▾
+                <div class="dropdown">
+                    <a href="withdrawal-clearance.html">Withdrawal Clearance</a>
+                    <a href="graduation-clearance.html">Graduation Clearance</a>
+                </div>
+            </li>
+            <li class="nav-item">Downloads ▾
+                <div class="dropdown">
+                    <a href="admission-letter.html">Admission Letter</a>
+                </div>
+            </li>
+        </ul>
+        <button type="button" id="logoutBtn" class="logout-btn">Log Out</button>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="dashboard-container">
+        <div class="page-header no-print">
+            <h1>Programme Fee Structure</h1>
+            <p>View the standard tuition, workshop, and statutory fee breakdown across all three terms.</p>
+        </div>
+
+        <!-- Controls / Actions -->
+        <div class="action-bar no-print">
+            <div class="form-group inline-select">
+                <label for="programmeSelect">Programme:</label>
+                <select id="programmeSelect" class="neu-input-field">
+                    <!-- Populated automatically from fee-catalog.js -->
+                </select>
+            </div>
+            <div class="print-actions">
+                <button type="button" class="action-btn mpesa-btn" onclick="window.print()">🖨️ Print Structure</button>
+            </div>
+        </div>
+
+        <!-- Printable Fee Structure Area -->
+        <section class="neu-card printable-area">
+            <div class="invoice-header">
+                <div class="university-details">
+                    <h2 class="uni-name">Kangaru Vocational Training Centre</h2>
+                    <p>Office of the Registrar (Academic Affairs)</p>
+                    <p>Embu, Kenya</p>
+                    <p><strong>TVETA Reg No:</strong> TVETA/PUBLIC/VTC/0085/2021</p>
+                </div>
+                <div class="document-title">
+                    <h2>FEE STRUCTURE</h2>
+                    <p><strong>Academic Year:</strong> 2026/2027</p>
+                </div>
+            </div>
+
+            <div class="structure-details">
+                <h3 class="programme-title" id="structureProgrammeTitle">Loading Programme...</h3>
+                <p class="cohort-title" id="structureExamBody">TVETA Accredited Artisan / NITA Trade Test Programme</p>
+            </div>
+
+            <div class="table-responsive">
+                <table class="neu-table invoice-table structure-table">
+                    <thead>
+                        <tr>
+                            <th>Votehead / Fee Description</th>
+                            <th class="align-right">Term 1 (Ksh)</th>
+                            <th class="align-right">Term 2 (Ksh)</th>
+                            <th class="align-right">Term 3 (Ksh)</th>
+                            <th class="align-right">Annual Total (Ksh)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="feeStructureTableBody">
+                        <tr><td colspan="5" style="text-align: center;">Loading fee structure...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="invoice-footer">
+                <p><strong>Important Notes:</strong></p>
+                <ol style="margin-left: 20px; margin-top: 10px; line-height: 1.8;">
+                    <li>Fees must be paid via M-Pesa STK Push on the Student Portal or official Kangaru VTC Paybill/Bank accounts.</li>
+                    <li>Optional Hostel Accommodation (Ksh. 6,500 per term) and KNEC/NITA external examination registration fees are billed separately.</li>
+                    <li>Candidates must clear 100% of billed fees prior to downloading their Examination Card.</li>
+                </ol>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="fee-structure.js"></script>
+</body>
+</html>

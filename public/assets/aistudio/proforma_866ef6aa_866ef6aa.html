@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proforma Invoice - Student Portal</title>
+    <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <nav class="top-nav no-print">
+        <div class="nav-logo">
+            <h2>StudentPortal</h2>
+        </div>
+        <ul class="nav-menu">
+            <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+            <li class="nav-item">Finance ▾
+                <div class="dropdown">
+                    <a href="fee-payment.html">Fee Payment</a>
+                    <a href="proforma.html">Proforma</a>
+                    <a href="#">Fee Statement</a>
+                    <a href="#">Consolidated Fee Report</a>
+                    <a href="#">Fee Statement PDF</a>
+                    <a href="#">Fee Structure</a>
+                </div>
+            </li>
+            <li class="nav-item">Academics ▾
+                <div class="dropdown">
+                    <a href="registration.html">Semester Registration</a>
+                    <a href="unit-registration.html">Registration of Units</a>
+                    <a href="result-slip.html">Academic Result Slip</a>
+                    <a href="exam-cards.html">Exam Cards</a>
+                    <a href="registered-units.html">Registered Units</a>
+                </div>
+            </li>
+            <li class="nav-item">Accommodation ▾
+                <div class="dropdown">
+                    <a href="room-booking.html">Room Booking</a>
+                    <a href="repair-requests.html">Repair Requests</a>
+                </div>
+            </li>
+            <li class="nav-item">Student Requests ▾
+                <div class="dropdown">
+                    <a href="call-off.html">Call Off</a>
+                    <a href="defer.html">Defer</a>
+                    <a href="retake-supp-special.html">Retake / Supp / Special</a>
+                    <a href="resumption-of-studies.html">Resumption of Studies</a>
+                    <a href="withdrawal-from-institution.html">Withdrawal from University</a>
+                </div>
+            </li>
+            <li class="nav-item">Clearance ▾
+                <div class="dropdown">
+                    <a href="withdrawal-clearance.html">Withdrawal Clearance</a>
+                    <a href="graduation-clearance.html">Graduation Clearance</a>
+                </div>
+            </li>
+            <li class="nav-item">Downloads ▾
+                <div class="dropdown">
+                    <a href="admission-letter.html">Admission Letter</a>
+                </div>
+            </li>
+        </ul>
+        <button type="button" id="logoutBtn" class="logout-btn">Log Out</button>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="dashboard-container">
+        <div class="page-header no-print">
+            <h1>Proforma Invoice</h1>
+            <p>Generate and print your official fee quotation for the upcoming semester.</p>
+        </div>
+
+        <!-- Controls / Actions -->
+        <div class="action-bar no-print">
+            <div class="form-group inline-select">
+                <label for="semesterSelect">Select Academic Term:</label>
+                <select id="semesterSelect" class="neu-input-field">
+                    <option value="2026-2027-SEM1">2026/2027 - Semester 1</option>
+                    <option value="2026-2027-SEM2">2026/2027 - Semester 2</option>
+                </select>
+                <button type="button" class="action-btn verify-btn" style="width: auto; margin-top: 0;">Generate</button>
+            </div>
+            <div class="print-actions">
+                <button type="button" class="action-btn mpesa-btn" onclick="window.print()">🖨️ Print Proforma</button>
+            </div>
+        </div>
+
+        <!-- Printable Invoice Area -->
+        <section class="neu-card printable-area">
+            <div class="invoice-header">
+                <div class="university-details">
+    <h2 class="uni-name">Kangaru Vocational Training Centre</h2>
+    <p>Office of Finance</p>
+    <p>Embu, Kenya</p>
+    <p><strong>TVETA Reg No:</strong> TVETA/PUBLIC/VTC/0085/2021</p>
+    <p>Email: finance@kangaruvtc.ac.ke</p>
+</div>
+                <div class="document-title">
+                    <h2>PROFORMA INVOICE</h2>
+                    <p><strong>Ref No:</strong> PRF-2026-88902</p>
+                    <p><strong>Date:</strong> 07 Nov 2026</p>
+                </div>
+            </div>
+
+            <div class="student-invoice-details">
+                <div class="info-item">
+                    <span class="info-label">Student Name:</span>
+                    <span class="info-value">John Doe</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Admission No:</span>
+                    <span class="info-value">BIT/2025/123</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Programme:</span>
+                    <span class="info-value">BSc. Information Technology</span>
+                </div>
+                <div class="info-item">
+                    <span class="info-label">Academic Term:</span>
+                    <span class="info-value">2026/2027 - Semester 1</span>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="neu-table invoice-table">
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Description</th>
+                            <th class="align-right">Amount (Ksh)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td>Tuition Fees</td>
+                            <td class="align-right">45,000.00</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>Medical Fee</td>
+                            <td class="align-right">2,000.00</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>Library Fee</td>
+                            <td class="align-right">1,500.00</td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td>Activity Fee</td>
+                            <td class="align-right">1,000.00</td>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td>ICT / Computer Fee</td>
+                            <td class="align-right">3,000.00</td>
+                        </tr>
+                        <tr class="total-row">
+                            <td colspan="2" class="align-right"><strong>TOTAL EXPECTED FEES:</strong></td>
+                            <td class="align-right"><strong>52,500.00</strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="invoice-footer">
+                <p><em>* This is a quotation, not a receipt of payment. Fees are subject to university policy changes.</em></p>
+                <div class="signatures">
+                    <div class="sign-block">
+                        <div class="sign-line"></div>
+                        <p>Student Signature</p>
+                    </div>
+                    <div class="sign-block">
+                        <div class="sign-line"></div>
+                        <p>Finance Officer</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script type="module" src="dashboard.js"></script>
+</body>
+</html>

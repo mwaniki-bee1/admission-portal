@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examination Card - Kangaru VTC Student Portal</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <style>
+        /* Exam Card Specific Layout & Print Styling */
+        .exam-card-header-grid {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid rgba(190, 195, 207, 0.5);
+        }
+        .exam-passport-box {
+            width: 110px;
+            height: 110px;
+            border-radius: 14px;
+            overflow: hidden;
+            flex-shrink: 0;
+            box-shadow: inset 4px 4px 8px #bec3cf, inset -4px -4px 8px #ffffff;
+            background: #e0e5ec;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .exam-passport-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .clearance-stamp {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+            background: rgba(0, 200, 150, 0.15);
+            color: #009e77;
+            border: 1px solid #00c896;
+        }
+        .exam-rules-box {
+            margin-top: 25px;
+            padding: 15px 20px;
+            border-radius: 12px;
+            background: rgba(190, 195, 207, 0.2);
+            font-size: 13px;
+            color: #565d7b;
+        }
+        .exam-rules-box ul {
+            margin-left: 20px;
+            margin-top: 8px;
+            line-height: 1.7;
+        }
+        @media print {
+            .exam-passport-box {
+                box-shadow: none;
+                border: 1px solid #000;
+            }
+            .clearance-stamp {
+                background: transparent;
+                color: #000;
+                border: 1px solid #000;
+            }
+            .exam-rules-box {
+                background: transparent;
+                border: 1px solid #000;
+                color: #000;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <nav class="top-nav no-print">
+        <div class="nav-logo">
+            <h2>StudentPortal</h2>
+        </div>
+        <div class="menu-toggle" id="mobile-menu">☰</div>
+        <ul class="nav-menu" id="nav-menu">
+            <li class="nav-item"><a href="dashboard.html">Dashboard</a></li>
+            <li class="nav-item">Finance ▾
+                <div class="dropdown">
+                    <a href="fee-payment.html">Fee Payment</a>
+                    <a href="proforma.html">Proforma</a>
+                    <a href="fee-statement.html">Fee Statement</a>
+                    <a href="consolidated-fee-report.html">Consolidated Fee Report</a>
+                    <a href="fee-structure.html">Fee Structure</a>
+                </div>
+            </li>
+            <li class="nav-item">Academics ▾
+                <div class="dropdown">
+                    <a href="registration.html">Semester Registration</a>
+                    <a href="unit-registration.html">Registration of Units</a>
+                    <a href="result-slip.html">Academic Result Slip</a>
+                    <a href="exam-cards.html">Exam Cards</a>
+                    <a href="registered-units.html">Registered Units</a>
+                </div>
+            </li>
+            <li class="nav-item">Accommodation ▾
+                <div class="dropdown">
+                    <a href="room-booking.html">Room Booking</a>
+                    <a href="repair-requests.html">Repair Requests</a>
+                </div>
+            </li>
+            <li class="nav-item">Student Requests ▾
+                <div class="dropdown">
+                    <a href="call-off.html">Call Off</a>
+                    <a href="defer.html">Defer</a>
+                    <a href="retake-supp-special.html">Retake / Supp / Special</a>
+                    <a href="resumption-of-studies.html">Resumption of Studies</a>
+                    <a href="withdrawal-from-institution.html">Withdrawal from Institution</a>
+                </div>
+            </li>
+            <li class="nav-item">Clearance ▾
+                <div class="dropdown">
+                    <a href="withdrawal-clearance.html">Withdrawal Clearance</a>
+                    <a href="graduation-clearance.html">Graduation Clearance</a>
+                </div>
+            </li>
+            <li class="nav-item">Downloads ▾
+                <div class="dropdown">
+                    <a href="admission-letter.html">Admission Letter</a>
+                </div>
+            </li>
+        </ul>
+        <button type="button" id="logoutBtn" class="logout-btn">Log Out</button>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="dashboard-container">
+        <div class="page-header no-print">
+            <h1>Examination Card</h1>
+            <p>Download and print your official KNEC / NITA End-of-Term Examination Card.</p>
+        </div>
+
+        <!-- Loading State -->
+        <section id="loadingCard" class="neu-card" style="text-align: center; padding: 40px;">
+            <p>Verifying fee clearance status...</p>
+        </section>
+
+        <!-- 1. Fee Arrears Lock Banner (Shown automatically when balance > 0) -->
+        <section id="feeLockBanner" style="display: none;"></section>
+
+        <!-- 2. Action Bar (Shown only when fee balance <= 0) -->
+        <div id="examActionBar" class="action-bar no-print" style="display: none; justify-content: flex-end;">
+            <div class="print-actions">
+                <button type="button" id="printExamCardBtn" class="action-btn mpesa-btn">🖨️ Print Exam Card</button>
+            </div>
+        </div>
+
+        <!-- 3. Printable Exam Card (Shown only when fee balance <= 0) -->
+        <section id="examCardContainer" class="neu-card printable-area" style="display: none;">
+            <!-- Official Institutional Header -->
+            <div class="invoice-header">
+                <div class="university-details">
+                    <h2 class="uni-name">Kangaru Vocational Training Centre</h2>
+                    <p>Office of the Registrar (Academic &amp; Examinations)</p>
+                    <p>Embu, Kenya</p>
+                    <p><strong>TVETA Reg No:</strong> TVETA/PUBLIC/VTC/0085/2021</p>
+                </div>
+                <div class="document-title">
+                    <h2>EXAMINATION CARD</h2>
+                    <p><strong>Exam Body:</strong> <span id="examBodyBadge">KNEC / NITA</span></p>
+                    <p><strong>Date Issued:</strong> <span id="examIssuedDate">--</span></p>
+                </div>
+            </div>
+
+            <!-- Student Bio & Passport Photo -->
+            <div class="exam-card-header-grid">
+                <div class="student-invoice-details" style="margin-bottom: 0; flex: 1;">
+                    <div class="info-item">
+                        <span class="info-label">Candidate Name:</span>
+                        <span class="info-value" id="examStudentName">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Admission Number:</span>
+                        <span class="info-value" id="examAdmNo">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">National ID / Birth Cert No:</span>
+                        <span class="info-value" id="examIdNo">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Programme:</span>
+                        <span class="info-value" id="examProgramme">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Current Stage / Term:</span>
+                        <span class="info-value" id="examStage">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Finance Clearance:</span>
+                        <span class="info-value"><span class="clearance-stamp" id="examFeeStatus">CLEARED</span></span>
+                    </div>
+                </div>
+
+                <div class="exam-passport-box">
+                    <img id="examStudentPhoto" src="https://ui-avatars.com/api/?name=Student&background=bec3cf&color=3d4468" alt="Candidate Photo">
+                </div>
+            </div>
+
+            <!-- Registered Units / Trade Modules Table -->
+            <div class="table-responsive">
+                <table class="neu-table invoice-table">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Subject / Trade Module Title</th>
+                            <th>Type</th>
+                            <th>Invigilator Sign</th>
+                        </tr>
+                    </thead>
+                    <tbody id="examUnitsTableBody">
+                        <!-- Dynamically populated based on student's programme -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Examination Rules & Official Signatures -->
+            <div class="exam-rules-box">
+                <strong>Candidate Examination Instructions:</strong>
+                <ul>
+                    <li>You MUST present this printed Examination Card together with your Student ID / National ID before entering the examination room or workshop.</li>
+                    <li>Mobile phones, smartwatches, and unauthorized notes are strictly prohibited in the examination venue.</li>
+                    <li>Any alteration on this document renders it invalid.</li>
+                </ul>
+            </div>
+
+            <div class="invoice-footer">
+                <div class="signatures">
+                    <div class="sign-block">
+                        <div class="sign-line"></div>
+                        <p>Candidate Signature</p>
+                    </div>
+                    <div class="sign-block">
+                        <div class="sign-line"></div>
+                        <p>Finance Officer (Stamp)</p>
+                    </div>
+                    <div class="sign-block">
+                        <div class="sign-line"></div>
+                        <p>Exams Officer / Principal</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="exam-card.js"></script>
+</body>
+</html>
