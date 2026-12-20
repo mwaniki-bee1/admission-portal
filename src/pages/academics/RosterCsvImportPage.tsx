@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -6,6 +6,7 @@ import {
   Download,
   MailCheck,
   Plus,
+  ReceiptText,
   ShieldAlert,
   Upload,
   UserCheck,
@@ -16,11 +17,13 @@ import {
   PreRegisterStudentInput,
   usePortalData,
 } from "../../context/PortalDataContext";
+import { formatKsh } from "../../data/seedData";
 import { ProgramType, StudentRecord } from "../../types/portal";
 import {
   isValidStructuredAdmissionNo,
   parseStructuredAdmissionNo,
 } from "../../utils/admissionClaim";
+import { resolveCourseFeeAssessment } from "../../utils/feeCalculator";
 
 interface ParsedCsvRow {
   rowNum: number;
@@ -36,6 +39,7 @@ export const RosterCsvImportPage: React.FC = () => {
   const {
     centers,
     courses,
+    feeStructures,
     students,
     admissionClaims,
     activeCenterFilter,
@@ -44,10 +48,20 @@ export const RosterCsvImportPage: React.FC = () => {
     createStudentProfile,
     importStudentsBatch,
     resolveAdmissionClaim,
+    billStudentTermFee,
+    getStudentBalance,
   } = usePortalData();
 
   const [csvText, setCsvText] = useState("");
-  const [importFeedback, setImportFeedback] = useState<string | null>(null);
+  const [importFeedback, setImportFeedback] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+  const [rosterFeedback, setRosterFeedback] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+  const [billingAdm, setBillingAdm] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
 
   // Single Pre-Registered Student Form
@@ -58,17 +72,49 @@ export const RosterCsvImportPage: React.FC = () => {
   const [email, setEmail] = useState("");
   const [expectedGmail, setExpectedGmail] = useState("");
   const [centerId, setCenterId] = useState(
-    activeCenterFilter === "all" ? "main_tvet" : activeCenterFilter
+    activeCenterFilter === "all" ? centers[0]?.id || "main_tvet" : activeCenterFilter
   );
   const [courseName, setCourseName] = useState(courses[0]?.name || "");
-  const [formMsg, setFormMsg] = useState<string | null>(null);
+  const [formMsg, setFormMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Pending claim verification feedback & notes
   const [claimNotes, setClaimNotes] = useState<Record<string, string>>({});
-  const [claimActionFeedback, setClaimActionFeedback] = useState<string | null>(null);
+  const [claimActionFeedback, setClaimActionFeedback] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (activeCenterFilter !== "all" && centers.some((c) => c.id === activeCenterFilter)) {
+      setCenterId(activeCenterFilter);
+    } else if (!centers.some((c) => c.id === centerId) && centers[0]) {
+      setCenterId(centers[0].id);
+    }
+  }, [activeCenterFilter, centers, centerId]);
+
+  useEffect(() => {
+    if (!courses.some((c) => c.name === courseName) && courses[0]) {
+      setCourseName(courses[0].name);
+    }
+  }, [courses, courseName]);
 
   const canCreate =
     staff.department === "academics" || staff.department === "super_admin";
+
+  const selectedCourseObj = useMemo(
+    () => courses.find((c) => c.name === courseName) || courses[0],
+    [courses, courseName]
+  );
+
+  const feePreview = useMemo(() => {
+    if (!selectedCourseObj) return null;
+    return resolveCourseFeeAssessment(
+      selectedCourseObj.name,
+      centerId,
+      selectedCourseObj.level,
+      feeStructures
+    );
+  }, [selectedCourseObj, centerId, feeStructures]);
 
   const admPreview = useMemo(() => {
     const clean = admNo.trim().toUpperCase();
@@ -222,12 +268,13 @@ export const RosterCsvImportPage: React.FC = () => {
 
     const res = await importStudentsBatch(validItems);
     if (res.ok) {
-      setImportFeedback(
-        `Pre-registered ${res.count} trainee admission record(s) in the Academics roster.`
-      );
+      setImportFeedback({
+        ok: true,
+        text: `Pre-registered ${res.count} trainee admission record(s) with automatic term fee billing.`,
+      });
       setCsvText("");
     } else {
-      setImportFeedback(res.error || "Import failed.");
+      setImportFeedback({ ok: false, text: res.error || "Import failed." });
     }
   };
 
@@ -236,23 +283,34 @@ export const RosterCsvImportPage: React.FC = () => {
     setFormMsg(null);
     const cleanAdm = admNo.trim().toUpperCase();
     if (!isValidStructuredAdmissionNo(cleanAdm)) {
-      setFormMsg(
-        "Admission No must follow DEPT/NUMBER/YEAR or KVTC/DEPT/YEAR/NUM (e.g. ICT/109/2025)."
-      );
+      setFormMsg({
+        ok: false,
+        text: "Admission No must follow DEPT/NUMBER/YEAR or KVTC/DEPT/YEAR/NUM (e.g. ICT/109/2025).",
+      });
       return;
     }
     if (!PHONE_REGEX.test(phone.trim())) {
-      setFormMsg("Phone number must follow 2547XXXXXXXX format.");
+      setFormMsg({
+        ok: false,
+        text: "Phone number must follow 2547XXXXXXXX format.",
+      });
       return;
     }
     const cleanExpected = expectedGmail.trim().toLowerCase();
     if (cleanExpected && !cleanExpected.endsWith("@gmail.com")) {
-      setFormMsg("Expected student Gmail must end with @gmail.com (or leave blank).");
+      setFormMsg({
+        ok: false,
+        text: "Expected student Gmail must end with @gmail.com (or leave blank).",
+      });
       return;
     }
 
     const parsedAdm = parseStructuredAdmissionNo(cleanAdm);
     const matchedCourse = courses.find((c) => c.name === courseName) || courses[0];
+    if (!matchedCourse) {
+      setFormMsg({ ok: false, text: "No courses configured in catalog." });
+      return;
+    }
     const centerObj = centers.find((c) => c.id === centerId);
     const programType: ProgramType =
       centerObj?.type === "empowerment" ? "empowerment_center" : "tvet_regular";
@@ -277,7 +335,14 @@ export const RosterCsvImportPage: React.FC = () => {
     });
 
     if (res.ok) {
-      setFormMsg(`Pre-registered admission ${parsedAdm.admissionNo}.`);
+      const billedNote = res.billedAmount
+        ? ` and auto-billed ${formatKsh(res.billedAmount)}`
+        : "";
+      setRosterFeedback({
+        ok: true,
+        text: `Pre-registered ${parsedAdm.admissionNo}${billedNote}.`,
+      });
+      setFormMsg(null);
       setAdmNo("");
       setFullName("");
       setNationalId("");
@@ -285,7 +350,28 @@ export const RosterCsvImportPage: React.FC = () => {
       setExpectedGmail("");
       setShowAddForm(false);
     } else {
-      setFormMsg(res.error || "Could not create pre-registered profile.");
+      setFormMsg({
+        ok: false,
+        text: res.error || "Could not create pre-registered profile.",
+      });
+    }
+  };
+
+  const handleBillStudentFee = async (admissionNo: string) => {
+    setRosterFeedback(null);
+    setBillingAdm(admissionNo);
+    const res = await billStudentTermFee(admissionNo);
+    setBillingAdm(null);
+    if (res.ok) {
+      setRosterFeedback({
+        ok: true,
+        text: `Allocated and billed ${formatKsh(res.amount || 0)} term fee to ${admissionNo}.`,
+      });
+    } else {
+      setRosterFeedback({
+        ok: false,
+        text: res.error || `Could not bill fee for ${admissionNo}.`,
+      });
     }
   };
 
@@ -297,13 +383,18 @@ export const RosterCsvImportPage: React.FC = () => {
     const note = claimNotes[uid]?.trim();
     const res = await resolveAdmissionClaim(uid, decision, note);
     if (res.ok) {
-      setClaimActionFeedback(
-        decision === "Approved"
-          ? "Claim approved and Gmail linked to the student's admission record."
-          : "Claim rejected and admission reset to unclaimed."
-      );
+      setClaimActionFeedback({
+        ok: true,
+        text:
+          decision === "Approved"
+            ? "Claim approved and Gmail linked to the student's admission record."
+            : "Claim rejected and admission reset to unclaimed.",
+      });
     } else {
-      setClaimActionFeedback(res.error || "Could not update claim status.");
+      setClaimActionFeedback({
+        ok: false,
+        text: res.error || "Could not update claim status.",
+      });
     }
   };
 
@@ -374,8 +465,14 @@ export const RosterCsvImportPage: React.FC = () => {
           </div>
 
           {claimActionFeedback && (
-            <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-              {claimActionFeedback}
+            <div
+              className={`p-3 rounded-lg border text-xs font-semibold ${
+                claimActionFeedback.ok
+                  ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
+                  : "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300"
+              }`}
+            >
+              {claimActionFeedback.text}
             </div>
           )}
 
@@ -493,8 +590,14 @@ export const RosterCsvImportPage: React.FC = () => {
             )}
           </div>
           {formMsg && (
-            <p className="text-xs font-semibold text-rose-600 dark:text-rose-400">
-              {formMsg}
+            <p
+              className={`text-xs font-semibold ${
+                formMsg.ok
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-rose-600 dark:text-rose-400"
+              }`}
+            >
+              {formMsg.text}
             </p>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -568,6 +671,16 @@ export const RosterCsvImportPage: React.FC = () => {
               ))}
             </select>
           </div>
+          {feePreview && (
+            <div className="p-3 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="text-indigo-900 dark:text-indigo-200 font-medium">
+                Automatic Term Fee Allocation ({selectedCourseObj?.level}):
+              </span>
+              <span className="font-mono-code font-extrabold text-indigo-700 dark:text-indigo-300 tabular-kes">
+                {formatKsh(feePreview.total)} ({feePreview.items.length} voteheads)
+              </span>
+            </div>
+          )}
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
             Note: If Expected Gmail is left blank, the student must verify a personal <span className="font-mono-code">@gmail.com</span> incorporating their admission number (e.g.{" "}
             <span className="font-mono-code">
@@ -626,8 +739,14 @@ export const RosterCsvImportPage: React.FC = () => {
           />
 
           {importFeedback && (
-            <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-              {importFeedback}
+            <div
+              className={`p-3 rounded-lg border text-xs font-semibold ${
+                importFeedback.ok
+                  ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
+                  : "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300"
+              }`}
+            >
+              {importFeedback.text}
             </div>
           )}
 
@@ -676,10 +795,21 @@ export const RosterCsvImportPage: React.FC = () => {
 
       {/* Active Student Roster Table */}
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">
             Pre-Approved Trainee Roster ({visibleStudents.length})
           </h2>
+          {rosterFeedback && (
+            <span
+              className={`text-xs font-semibold ${
+                rosterFeedback.ok
+                  ? "text-emerald-700 dark:text-emerald-400"
+                  : "text-rose-600 dark:text-rose-400"
+              }`}
+            >
+              {rosterFeedback.text}
+            </span>
+          )}
         </div>
 
         <div className="overflow-x-auto">
@@ -691,63 +821,114 @@ export const RosterCsvImportPage: React.FC = () => {
                 <th className="py-3 px-3">Phone</th>
                 <th className="py-3 px-3">Center</th>
                 <th className="py-3 px-3">Course &amp; Year</th>
+                <th className="py-3 px-3 text-right">Term Fee / Bal</th>
                 <th className="py-3 px-4">Claim Status</th>
               </tr>
             </thead>
             <tbody>
-              {visibleStudents.map((stu) => (
-                <tr
-                  key={stu.docId}
-                  className="border-b border-slate-100 dark:border-slate-800 last:border-b-0"
-                >
-                  <td className="py-3 px-4 font-mono-code font-bold text-indigo-700 dark:text-indigo-400 whitespace-nowrap">
-                    {stu.admissionNo}
-                    <p className="text-[11px] font-normal text-slate-500">
-                      Dept {stu.departmentCode} · {stu.admissionYear}
-                    </p>
-                  </td>
-                  <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
-                    {stu.fullName}
-                    <p className="text-[11px] font-normal text-slate-500">
-                      ID: {stu.nationalId}
-                      {stu.expectedGmail ? ` · Expected: ${stu.expectedGmail}` : ""}
-                    </p>
-                  </td>
-                  <td className="py-3 px-3 font-mono-code text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                    {stu.phone}
-                  </td>
-                  <td className="py-3 px-3 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                    {centers.find((c) => c.id === stu.centerId)?.shortName ||
-                      stu.centerId}
-                  </td>
-                  <td className="py-3 px-3 text-xs">
-                    <p className="font-medium text-slate-800 dark:text-slate-200">
-                      {stu.course}
-                    </p>
-                    <p className="text-slate-500">
-                      {stu.level} · {stu.term}
-                    </p>
-                  </td>
-                  <td className="py-3 px-4 text-xs font-semibold whitespace-nowrap">
-                    {stu.accountClaimed && stu.claimStatus === "claimed" ? (
-                      <span className="text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
-                        <UserCheck className="w-3.5 h-3.5" />
-                        Claimed
-                      </span>
-                    ) : stu.claimStatus === "pending_verification" ? (
-                      <span className="text-amber-700 dark:text-amber-400 inline-flex items-center gap-1">
-                        <Clock3 className="w-3.5 h-3.5" />
-                        Pending Review
-                      </span>
-                    ) : (
-                      <span className="text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
-                        <MailCheck className="w-3.5 h-3.5" />
-                        Unclaimed
-                      </span>
-                    )}
+              {visibleStudents.map((stu) => {
+                const fin = getStudentBalance(stu.admissionNo);
+                const needsBilling = fin.totalBilled === 0;
+                return (
+                  <tr
+                    key={stu.docId}
+                    className="border-b border-slate-100 dark:border-slate-800 last:border-b-0"
+                  >
+                    <td className="py-3 px-4 font-mono-code font-bold text-indigo-700 dark:text-indigo-400 whitespace-nowrap">
+                      {stu.admissionNo}
+                      <p className="text-[11px] font-normal text-slate-500">
+                        Dept {stu.departmentCode} · {stu.admissionYear}
+                      </p>
+                    </td>
+                    <td className="py-3 px-3 font-semibold text-slate-900 dark:text-white">
+                      {stu.fullName}
+                      <p className="text-[11px] font-normal text-slate-500">
+                        ID: {stu.nationalId || "—"}
+                        {stu.expectedGmail ? ` · Expected: ${stu.expectedGmail}` : ""}
+                      </p>
+                    </td>
+                    <td className="py-3 px-3 font-mono-code text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      {stu.phone || "—"}
+                    </td>
+                    <td className="py-3 px-3 text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      {centers.find((c) => c.id === stu.centerId)?.shortName ||
+                        stu.centerId}
+                    </td>
+                    <td className="py-3 px-3 text-xs">
+                      <p className="font-medium text-slate-800 dark:text-slate-200">
+                        {stu.course}
+                      </p>
+                      <p className="text-slate-500">
+                        {stu.level} · {stu.term}
+                      </p>
+                    </td>
+                    <td className="py-3 px-3 text-right text-xs whitespace-nowrap">
+                      {needsBilling ? (
+                        canCreate ? (
+                          <button
+                            type="button"
+                            disabled={billingAdm === stu.admissionNo}
+                            onClick={() => void handleBillStudentFee(stu.admissionNo)}
+                            className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                          >
+                            <ReceiptText className="w-3.5 h-3.5" />
+                            <span>
+                              {billingAdm === stu.admissionNo ? "Billing..." : "Bill Fee"}
+                            </span>
+                          </button>
+                        ) : (
+                          <span className="text-amber-700 dark:text-amber-400 font-semibold">
+                            Unbilled
+                          </span>
+                        )
+                      ) : (
+                        <div className="tabular-kes">
+                          <p className="font-bold text-slate-900 dark:text-white">
+                            {formatKsh(fin.totalBilled)}
+                          </p>
+                          <p
+                            className={
+                              fin.currentBalance > 0
+                                ? "text-[11px] text-rose-600 dark:text-rose-400"
+                                : "text-[11px] text-emerald-600 dark:text-emerald-400"
+                            }
+                          >
+                            Bal: {formatKsh(fin.currentBalance)}
+                          </p>
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-xs font-semibold whitespace-nowrap">
+                      {stu.accountClaimed && stu.claimStatus === "claimed" ? (
+                        <span className="text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
+                          <UserCheck className="w-3.5 h-3.5" />
+                          Claimed
+                        </span>
+                      ) : stu.claimStatus === "pending_verification" ? (
+                        <span className="text-amber-700 dark:text-amber-400 inline-flex items-center gap-1">
+                          <Clock3 className="w-3.5 h-3.5" />
+                          Pending Review
+                        </span>
+                      ) : (
+                        <span className="text-slate-500 dark:text-slate-400 inline-flex items-center gap-1">
+                          <MailCheck className="w-3.5 h-3.5" />
+                          Unclaimed
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+              {visibleStudents.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="py-10 text-center text-xs text-slate-500 dark:text-slate-400"
+                  >
+                    No trainees found in your live Firebase database for this branch/search filter.
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>

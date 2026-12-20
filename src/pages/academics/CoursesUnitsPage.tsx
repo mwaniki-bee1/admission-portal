@@ -151,8 +151,15 @@ export const CoursesUnitsPage: React.FC = () => {
             type="text"
             value={unitCode}
             onChange={(e) => setUnitCode(e.target.value)}
-            placeholder="Initial Unit Code"
+            placeholder="Initial Unit Code (optional)"
             className="px-3 py-2 text-xs font-mono-code bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+          />
+          <input
+            type="text"
+            value={unitTitle}
+            onChange={(e) => setUnitTitle(e.target.value)}
+            placeholder="Initial Unit Title (optional)"
+            className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg lg:col-span-2"
           />
           <button
             type="submit"

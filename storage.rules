@@ -27,6 +27,10 @@ service firebase.storage {
       return isAuthenticated() && (getDept() == 'super_admin' || getDept() == 'EXECUTIVE');
     }
 
+    function isAcademics() {
+      return isAuthenticated() && (isSuperAdmin() || getDept() == 'academics' || getDept() == 'ACADEMICS');
+    }
+
     function isFinance() {
       return isAuthenticated() && (isSuperAdmin() || getDept() == 'finance' || getDept() == 'FINANCE');
     }
@@ -42,30 +46,36 @@ service firebase.storage {
         && request.resource.contentType.matches('image/(jpeg|png|webp)|application/pdf');
     }
 
-    // Look up authoritative student profile (`students/{admissionNo}`) for owner & centerId verification
-    function studentDocExists(admissionNo) {
-      return firestore.exists(/databases/(default)/documents/students/$(admissionNo));
+    // Look up authoritative student profile (`students/{studentDocId}`) for owner & centerId verification
+    function studentDocExists(studentId) {
+      return firestore.exists(/databases/(default)/documents/students/$(studentId));
     }
 
-    function studentData(admissionNo) {
-      return firestore.get(/databases/(default)/documents/students/$(admissionNo)).data;
+    function studentData(studentId) {
+      return firestore.get(/databases/(default)/documents/students/$(studentId)).data;
     }
 
-    function isMatchingStudent(admissionNo) {
+    function isMatchingStudent(studentId) {
       return isAuthenticated()
-        && studentDocExists(admissionNo)
+        && studentDocExists(studentId)
         && (
-          studentData(admissionNo).get('uid', '') == request.auth.uid ||
-          studentData(admissionNo).get('authUid', '') == request.auth.uid
+          (
+            request.auth.token.keys().hasAny(['email_verified'])
+            && request.auth.token.email_verified == true
+            && studentData(studentId).get('claimedUid', '') == request.auth.uid
+            && studentData(studentId).get('accountClaimed', false) == true
+          ) ||
+          studentData(studentId).get('uid', '') == request.auth.uid ||
+          studentData(studentId).get('authUid', '') == request.auth.uid
         );
     }
 
-    function isAuthorizedStaffForStudent(admissionNo, requiredRole) {
+    function isAuthorizedStaffForStudent(studentId, requiredRole) {
       return isSuperAdmin() || (
         requiredRole
-        && studentDocExists(admissionNo)
+        && studentDocExists(studentId)
         && getCenter() != ''
-        && studentData(admissionNo).get('centerId', '') == getCenter()
+        && studentData(studentId).get('centerId', '') == getCenter()
       );
     }
 
@@ -89,6 +99,18 @@ service firebase.storage {
         && (
           isMatchingStudent(admissionNo)
           || isAuthorizedStaffForStudent(admissionNo, isFinance())
+        );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Student Academic Request & Clearance Supporting Attachments (Images / PDFs < 5 MB)
+    match /student_requests/{studentId}/{fileName} {
+      allow read: if isMatchingStudent(studentId)
+        || isAuthorizedStaffForStudent(studentId, isWelfare() || isAcademics());
+      allow write: if isValidUpload()
+        && (
+          isMatchingStudent(studentId)
+          || isAuthorizedStaffForStudent(studentId, isWelfare() || isAcademics())
         );
       allow delete: if isSuperAdmin();
     }

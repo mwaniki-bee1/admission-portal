@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { AlertCircle, BedDouble, CheckCircle2, Trash2 } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { AlertCircle, BedDouble, CheckCircle2, Plus, Trash2 } from "lucide-react";
 import { usePortalData } from "../../context/PortalDataContext";
 
 export const RoomBookingAdminPage: React.FC = () => {
@@ -7,6 +7,7 @@ export const RoomBookingAdminPage: React.FC = () => {
     students,
     hostelRooms,
     activeCenterObj,
+    addHostelRoom,
     assignHostelBed,
     removeHostelOccupant,
   } = usePortalData();
@@ -24,11 +25,38 @@ export const RoomBookingAdminPage: React.FC = () => {
   const [selectedAdm, setSelectedAdm] = useState(
     mainStudents[0]?.admissionNo || ""
   );
-  const [bedLabel, setBedLabel] = useState("Bed 3");
+  const [bedLabel, setBedLabel] = useState("Bed 1");
   const [feedback, setFeedback] = useState<{
     ok: boolean;
     message: string;
   } | null>(null);
+
+  // Add Hostel Room state
+  const [blockName, setBlockName] = useState("Nyayo Hostel Block A");
+  const [roomNumber, setRoomNumber] = useState("");
+  const [capacity, setCapacity] = useState("4");
+
+  useEffect(() => {
+    if (
+      hostelRooms.length > 0 &&
+      !hostelRooms.some((r) => r.id === selectedRoomId)
+    ) {
+      setSelectedRoomId(hostelRooms[0].id);
+    } else if (hostelRooms.length === 0 && selectedRoomId !== "") {
+      setSelectedRoomId("");
+    }
+  }, [hostelRooms, selectedRoomId]);
+
+  useEffect(() => {
+    if (
+      mainStudents.length > 0 &&
+      !mainStudents.some((s) => s.admissionNo === selectedAdm)
+    ) {
+      setSelectedAdm(mainStudents[0].admissionNo);
+    } else if (mainStudents.length === 0 && selectedAdm !== "") {
+      setSelectedAdm("");
+    }
+  }, [mainStudents, selectedAdm]);
 
   if (roomBookingDisabled) {
     return (
@@ -66,6 +94,34 @@ export const RoomBookingAdminPage: React.FC = () => {
       ok: true,
       message: `Allocated ${bedLabel} to ${selectedAdm}.`,
     });
+  };
+
+  const handleAddRoom = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeedback(null);
+    if (!blockName.trim() || !roomNumber.trim()) {
+      setFeedback({
+        ok: false,
+        message: "Enter both hostel block name and room number.",
+      });
+      return;
+    }
+    const cap = Math.max(1, Math.min(20, Number(capacity) || 4));
+    const res = addHostelRoom({
+      blockName: blockName.trim(),
+      roomNumber: roomNumber.trim().toUpperCase(),
+      centerId: "main_tvet",
+      capacity: cap,
+    });
+    if (!res.ok) {
+      setFeedback({ ok: false, message: res.error || "Could not add room." });
+      return;
+    }
+    setFeedback({
+      ok: true,
+      message: `Added ${blockName.trim()} Room ${roomNumber.trim().toUpperCase()} (${cap} beds).`,
+    });
+    setRoomNumber("");
   };
 
   return (
@@ -115,10 +171,14 @@ export const RoomBookingAdminPage: React.FC = () => {
               Main Campus Trainee
             </label>
             <select
+              disabled={mainStudents.length === 0}
               value={selectedAdm}
               onChange={(e) => setSelectedAdm(e.target.value)}
-              className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+              className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg disabled:opacity-60"
             >
+              {mainStudents.length === 0 && (
+                <option value="">No Main Campus trainees yet</option>
+              )}
               {mainStudents.map((s) => (
                 <option key={s.docId} value={s.admissionNo}>
                   {s.admissionNo} — {s.fullName}
@@ -131,10 +191,14 @@ export const RoomBookingAdminPage: React.FC = () => {
               Hostel Room
             </label>
             <select
+              disabled={hostelRooms.length === 0}
               value={selectedRoomId}
               onChange={(e) => setSelectedRoomId(e.target.value)}
-              className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+              className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg disabled:opacity-60"
             >
+              {hostelRooms.length === 0 && (
+                <option value="">No hostel rooms added yet</option>
+              )}
               {hostelRooms.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.blockName} · {r.roomNumber} ({r.occupants.length}/{r.capacity})
@@ -156,9 +220,68 @@ export const RoomBookingAdminPage: React.FC = () => {
           </div>
           <button
             type="submit"
-            className="py-2 px-4 text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer"
+            disabled={mainStudents.length === 0 || hostelRooms.length === 0}
+            className="py-2 px-4 text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg cursor-pointer"
           >
             Assign Bed
+          </button>
+        </form>
+      </section>
+
+      {/* Add Hostel Room Form */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-3">
+        <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+          <Plus className="w-4 h-4 text-emerald-600" />
+          <span>Add Hostel Room</span>
+        </h2>
+        <form
+          onSubmit={handleAddRoom}
+          className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end"
+        >
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              Hostel Block
+            </label>
+            <input
+              type="text"
+              required
+              value={blockName}
+              onChange={(e) => setBlockName(e.target.value)}
+              placeholder="Nyayo Hostel Block A"
+              className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              Room Number
+            </label>
+            <input
+              type="text"
+              required
+              value={roomNumber}
+              onChange={(e) => setRoomNumber(e.target.value)}
+              placeholder="A-104"
+              className="w-full px-3 py-2 text-xs sm:text-sm font-mono-code bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              Bed Capacity
+            </label>
+            <input
+              type="number"
+              min="1"
+              max="20"
+              value={capacity}
+              onChange={(e) => setCapacity(e.target.value)}
+              className="w-full px-3 py-2 text-xs sm:text-sm tabular-kes bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+            />
+          </div>
+          <button
+            type="submit"
+            className="py-2 px-4 text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+          >
+            Add Room
           </button>
         </form>
       </section>
@@ -216,6 +339,11 @@ export const RoomBookingAdminPage: React.FC = () => {
             </div>
           </section>
         ))}
+        {hostelRooms.length === 0 && (
+          <div className="md:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center text-xs text-slate-500 dark:text-slate-400">
+            No hostel rooms created yet. Use the "Add Hostel Room" form above to add boarding rooms.
+          </div>
+        )}
       </div>
     </div>
   );

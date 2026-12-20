@@ -211,7 +211,9 @@ service cloud.firestore {
         && incoming().claimedUid == null
         && incoming().claimStatus == 'unclaimed'
         && (!incoming().keys().hasAny(['expectedGmail']) || incoming().expectedGmail is string && incoming().expectedGmail.size() <= 160)
-        && (!incoming().keys().hasAny(['phone']) || incoming().phone == '' || isValidKenyanPhone(incoming().phone));
+        && (!incoming().keys().hasAny(['phone']) || incoming().phone == '' || isValidKenyanPhone(incoming().phone))
+        && (!incoming().keys().hasAny(['totalBilled']) || (incoming().totalBilled is number && incoming().totalBilled >= 0 && incoming().totalBilled <= 500000))
+        && (!incoming().keys().hasAny(['totalPaid']) || incoming().totalPaid == 0);
 
       allow update: if (
         // Academics / Super Admin updates (immutable identity/origin fields enforced)
@@ -314,6 +316,14 @@ service cloud.firestore {
         allow create: if isValidId(txId) && (
           (isFinance() && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId) && isValidPositiveNumber(incoming().amount, 500000))
           || (
+            isAcademics()
+            && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId)
+            && incoming().type == 'DEBIT'
+            && incoming().category == 'TermBilling'
+            && incoming().status == 'Billed'
+            && isValidPositiveNumber(incoming().amount, 500000)
+          )
+          || (
             isVerifiedStudentDocOwner(studentId)
             && isValidPositiveNumber(incoming().amount, 250000)
             && !(incoming().type == 'CREDIT' && incoming().status == 'Successful')
@@ -331,7 +341,9 @@ service cloud.firestore {
           || isVerifiedStudentDocOwner(studentId);
         allow create: if isVerifiedStudentDocOwner(studentId)
           && isValidId(reqId)
-          && incoming().status == 'Pending';
+          && incoming().status == 'Pending'
+          && (!incoming().keys().hasAny(['attachmentSize']) || (incoming().attachmentSize is number && incoming().attachmentSize <= 5 * 1024 * 1024))
+          && (!incoming().keys().hasAny(['attachmentDataUrl']) || (incoming().attachmentDataUrl is string && incoming().attachmentDataUrl.size() <= 550000));
         allow update: if (isWelfare() || isAcademics())
           && isSameCenter(get(/databases/$(database)/documents/students/$(studentId)).data.centerId);
         allow delete: if false;
@@ -462,7 +474,7 @@ service cloud.firestore {
         (isStaff() && isSameCenter(existing().centerId)) ||
         (hasVerifiedEmail() && (existing().get('studentId', '') == request.auth.uid || existing().get('uid', '') == request.auth.uid))
       );
-      allow create: if isFinance()
+      allow create: if (isFinance() || (isAcademics() && incoming().type == 'DEBIT' && incoming().channel == 'Term Billing'))
         && isValidId(entryId)
         && isSameCenter(incoming().centerId)
         && isValidPositiveNumber(incoming().amount, 500000)

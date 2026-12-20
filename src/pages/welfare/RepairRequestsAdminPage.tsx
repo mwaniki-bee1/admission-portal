@@ -1,7 +1,27 @@
 import React, { useMemo, useState } from "react";
-import { CheckCircle2, ClipboardList, Wrench, XCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  ClipboardList,
+  Download,
+  FileText,
+  Image as ImageIcon,
+  Wrench,
+  XCircle,
+} from "lucide-react";
 import { usePortalData } from "../../context/PortalDataContext";
 import { RepairRequestRecord } from "../../types/portal";
+
+const SAFE_DATA_URL_RE =
+  /^data:(image\/(jpeg|jpg|png|webp)|application\/pdf);base64,[a-zA-Z0-9+/=]+$/;
+
+function getSafeAttachmentUrl(
+  url?: string,
+  dataUrl?: string
+): string | null {
+  if (url && /^https:\/\//i.test(url)) return url;
+  if (dataUrl && SAFE_DATA_URL_RE.test(dataUrl)) return dataUrl;
+  return null;
+}
 
 export const RepairRequestsAdminPage: React.FC = () => {
   const {
@@ -13,9 +33,10 @@ export const RepairRequestsAdminPage: React.FC = () => {
     respondStudentRequest,
   } = usePortalData();
 
-  const [activeTab, setActiveTab] = useState<"repairs" | "requests">("repairs");
+  const [activeTab, setActiveTab] = useState<"repairs" | "requests">("requests");
   const [assigneeDraft, setAssigneeDraft] = useState<Record<string, string>>({});
   const [replyDraft, setReplyDraft] = useState<Record<string, string>>({});
+  const [actionToast, setActionToast] = useState<string | null>(null);
 
   const visibleRepairs = useMemo(
     () => repairs.filter((r) => canAccessCenter(r.centerId)),
@@ -69,6 +90,12 @@ export const RepairRequestsAdminPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {actionToast && (
+        <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+          {actionToast}
+        </div>
+      )}
 
       {activeTab === "repairs" ? (
         <div className="space-y-4">
@@ -125,13 +152,11 @@ export const RepairRequestsAdminPage: React.FC = () => {
                   />
                   <select
                     value={t.status}
-                    onChange={(e) =>
-                      updateRepairTicket(
-                        t.id,
-                        e.target.value as RepairRequestRecord["status"],
-                        assignedVal
-                      )
-                    }
+                    onChange={(e) => {
+                      const nextStatus = e.target.value as RepairRequestRecord["status"];
+                      updateRepairTicket(t.id, nextStatus, assignedVal);
+                      setActionToast(`Updated ticket ${t.ticketRef} to ${nextStatus}.`);
+                    }}
                     className="px-3 py-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
                   >
                     <option value="Open">Open</option>
@@ -142,6 +167,11 @@ export const RepairRequestsAdminPage: React.FC = () => {
               </article>
             );
           })}
+          {visibleRepairs.length === 0 && (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center text-xs text-slate-500 dark:text-slate-400">
+              No facility repair tickets recorded for this branch filter.
+            </div>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -183,6 +213,50 @@ export const RepairRequestsAdminPage: React.FC = () => {
                   {r.details}
                 </p>
 
+                {(() => {
+                  const safeUrl = getSafeAttachmentUrl(
+                    r.attachmentUrl,
+                    r.attachmentDataUrl
+                  );
+                  if (!safeUrl) return null;
+                  const isImage =
+                    (r.attachmentType || "").startsWith("image/") ||
+                    safeUrl.startsWith("data:image/") ||
+                    /\.(png|jpe?g|webp)(\?|$)/i.test(r.attachmentName || safeUrl);
+                  const fileLabel = r.attachmentName || "Supporting Document";
+                  return (
+                    <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200 truncate">
+                          {isImage ? (
+                            <ImageIcon className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                          ) : (
+                            <FileText className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+                          )}
+                          <span className="truncate">{fileLabel}</span>
+                        </span>
+                        <a
+                          href={safeUrl}
+                          download={fileLabel}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-bold text-indigo-600 dark:text-indigo-400 hover:underline shrink-0"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>{isImage ? "Open" : "Download PDF"}</span>
+                        </a>
+                      </div>
+                      {isImage && (
+                        <img
+                          src={safeUrl}
+                          alt={fileLabel}
+                          className="max-h-48 w-auto rounded-md border border-slate-200 dark:border-slate-700 object-contain"
+                        />
+                      )}
+                    </div>
+                  );
+                })()}
+
                 <div className="mt-auto space-y-2.5">
                   <input
                     type="text"
@@ -199,13 +273,14 @@ export const RepairRequestsAdminPage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
                         respondStudentRequest(
                           r.id,
                           "Approved",
                           replyVal.trim() || "Approved by Student Welfare Office."
-                        )
-                      }
+                        );
+                        setActionToast(`Approved request ${r.requestRef} for ${r.studentName}.`);
+                      }}
                       className="flex-1 py-2 px-3 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <CheckCircle2 className="w-4 h-4" />
@@ -213,13 +288,14 @@ export const RepairRequestsAdminPage: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
                         respondStudentRequest(
                           r.id,
                           "Rejected",
                           replyVal.trim() || "Declined — contact Welfare desk."
-                        )
-                      }
+                        );
+                        setActionToast(`Declined request ${r.requestRef} for ${r.studentName}.`);
+                      }}
                       className="py-2 px-3 text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <XCircle className="w-4 h-4" />
@@ -230,6 +306,11 @@ export const RepairRequestsAdminPage: React.FC = () => {
               </article>
             );
           })}
+          {visibleRequests.length === 0 && (
+            <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center text-xs text-slate-500 dark:text-slate-400">
+              No student service requests submitted for this branch filter yet.
+            </div>
+          )}
         </div>
       )}
     </div>

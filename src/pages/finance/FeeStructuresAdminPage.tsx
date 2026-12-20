@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Layers, Plus, Trash2 } from "lucide-react";
 import { usePortalData } from "../../context/PortalDataContext";
 import { formatKsh } from "../../data/seedData";
@@ -48,6 +48,21 @@ export const FeeStructuresAdminPage: React.FC = () => {
     { votehead: "Examination Fees (KNEC)", amount: 3000 },
   ]);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (
+      accessibleCenters.length > 0 &&
+      !accessibleCenters.some((c) => c.id === centerId)
+    ) {
+      setCenterId(accessibleCenters[0].id);
+    }
+  }, [accessibleCenters, centerId]);
+
+  useEffect(() => {
+    if (courses.length > 0 && !courses.some((c) => c.name === course)) {
+      setCourse(courses[0].name);
+    }
+  }, [courses, course]);
 
   const totalAmount = useMemo(
     () => lines.reduce((sum, l) => sum + (Number(l.amount) || 0), 0),

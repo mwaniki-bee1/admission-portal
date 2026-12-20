@@ -1,5 +1,13 @@
-import React, { useMemo, useState } from "react";
-import { CheckCircle2, CreditCard, Filter, Plus, Search } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  CheckCircle2,
+  CreditCard,
+  Filter,
+  Plus,
+  ReceiptText,
+  Search,
+  XCircle,
+} from "lucide-react";
 import { usePortalData } from "../../context/PortalDataContext";
 import { formatKsh } from "../../data/seedData";
 import { LedgerTransactionRecord } from "../../types/portal";
@@ -11,6 +19,9 @@ export const MpesaDarajaLedgerPage: React.FC = () => {
     transactions,
     canAccessCenter,
     postTransaction,
+    billStudentTermFee,
+    confirmStudentTransaction,
+    getStudentBalance,
   } = usePortalData();
 
   const accessibleStudents = useMemo(
@@ -31,10 +42,29 @@ export const MpesaDarajaLedgerPage: React.FC = () => {
   const [receiptRef, setReceiptRef] = useState("");
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
+  const [actionBusyId, setActionBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     ok: boolean;
     message: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (
+      accessibleStudents.length > 0 &&
+      !accessibleStudents.some((s) => s.admissionNo === selectedAdm)
+    ) {
+      setSelectedAdm(accessibleStudents[0].admissionNo);
+    } else if (accessibleStudents.length === 0 && selectedAdm !== "") {
+      setSelectedAdm("");
+    }
+  }, [accessibleStudents, selectedAdm]);
+
+  const selectedStudent = accessibleStudents.find(
+    (s) => s.admissionNo === selectedAdm
+  );
+  const selectedStudentBal = selectedStudent
+    ? getStudentBalance(selectedStudent.admissionNo)
+    : null;
 
   const visibleTransactions = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -57,7 +87,15 @@ export const MpesaDarajaLedgerPage: React.FC = () => {
     let mpesaCredits = 0;
     let bankBursaryCredits = 0;
     let totalDebits = 0;
+    let pendingCount = 0;
     for (const tx of visibleTransactions) {
+      if (tx.status === "Pending Confirmation") {
+        pendingCount += 1;
+        continue;
+      }
+      if (tx.status === "Failed" || tx.status === "Rejected") {
+        continue;
+      }
       if (tx.type === "DEBIT") {
         totalDebits += tx.amount;
       } else if (tx.channel === "M-Pesa STK") {
@@ -71,8 +109,52 @@ export const MpesaDarajaLedgerPage: React.FC = () => {
       bankBursaryCredits,
       totalCredits: mpesaCredits + bankBursaryCredits,
       totalDebits,
+      pendingCount,
     };
   }, [visibleTransactions]);
+
+  const handleBillSelectedStudent = async () => {
+    if (!selectedStudent) return;
+    setFeedback(null);
+    setActionBusyId(`bill-${selectedStudent.admissionNo}`);
+    const res = await billStudentTermFee(selectedStudent.admissionNo);
+    setActionBusyId(null);
+    if (res.ok) {
+      setFeedback({
+        ok: true,
+        message: `Allocated and billed ${formatKsh(res.amount || 0)} term fee to ${selectedStudent.admissionNo}.`,
+      });
+    } else {
+      setFeedback({
+        ok: false,
+        message: res.error || "Could not bill term fee.",
+      });
+    }
+  };
+
+  const handleConfirmTx = async (
+    tx: LedgerTransactionRecord,
+    decision: "Successful" | "Rejected"
+  ) => {
+    setFeedback(null);
+    setActionBusyId(tx.id);
+    const res = await confirmStudentTransaction(tx, decision);
+    setActionBusyId(null);
+    if (res.ok) {
+      setFeedback({
+        ok: true,
+        message:
+          decision === "Successful"
+            ? `Confirmed ${tx.receiptRef} (${formatKsh(tx.amount)}) for ${tx.admissionNo}.`
+            : `Rejected manual receipt ${tx.receiptRef}.`,
+      });
+    } else {
+      setFeedback({
+        ok: false,
+        message: res.error || "Could not update transaction status.",
+      });
+    }
+  };
 
   const handlePostReceipt = (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,14 +296,35 @@ export const MpesaDarajaLedgerPage: React.FC = () => {
 
         <form onSubmit={handlePostReceipt} className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
           <div className="md:col-span-2">
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-              Trainee (Existing Admission No)
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Trainee (Existing Admission No)
+              </label>
+              {selectedStudent && selectedStudentBal?.totalBilled === 0 && (
+                <button
+                  type="button"
+                  disabled={actionBusyId === `bill-${selectedStudent.admissionNo}`}
+                  onClick={() => void handleBillSelectedStudent()}
+                  className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <ReceiptText className="w-3 h-3" />
+                  <span>
+                    {actionBusyId === `bill-${selectedStudent.admissionNo}`
+                      ? "Billing..."
+                      : "Bill Term Fee"}
+                  </span>
+                </button>
+              )}
+            </div>
             <select
+              disabled={accessibleStudents.length === 0}
               value={selectedAdm}
               onChange={(e) => setSelectedAdm(e.target.value)}
-              className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+              className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg disabled:opacity-60"
             >
+              {accessibleStudents.length === 0 && (
+                <option value="">No trainees in active branch</option>
+              )}
               {accessibleStudents.map((s) => (
                 <option key={s.docId} value={s.admissionNo}>
                   {s.admissionNo} — {s.fullName}
@@ -278,7 +381,8 @@ export const MpesaDarajaLedgerPage: React.FC = () => {
           <div>
             <button
               type="submit"
-              className="w-full py-2 px-4 text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer inline-flex items-center justify-center gap-1.5"
+              disabled={accessibleStudents.length === 0}
+              className="w-full py-2 px-4 text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg cursor-pointer inline-flex items-center justify-center gap-1.5"
             >
               <CreditCard className="w-4 h-4" />
               <span>Post Credit</span>
@@ -359,7 +463,7 @@ export const MpesaDarajaLedgerPage: React.FC = () => {
                 <th className="py-3 px-3">Paybill Account Ref</th>
                 <th className="py-3 px-3">Trainee &amp; Center</th>
                 <th className="py-3 px-3">Channel &amp; Description</th>
-                <th className="py-3 px-3">Type</th>
+                <th className="py-3 px-3">Type / Status</th>
                 <th className="py-3 px-4 text-right">Amount</th>
               </tr>
             </thead>
@@ -368,6 +472,9 @@ export const MpesaDarajaLedgerPage: React.FC = () => {
                 const center = centers.find((c) => c.id === tx.centerId);
                 const stu = students.find((s) => s.admissionNo === tx.admissionNo);
                 const isCredit = tx.type === "CREDIT";
+                const isPendingConfirm = tx.status === "Pending Confirmation";
+                const isRejected =
+                  tx.status === "Rejected" || tx.status === "Failed";
                 return (
                   <tr
                     key={tx.id}
@@ -399,19 +506,54 @@ export const MpesaDarajaLedgerPage: React.FC = () => {
                       </p>
                     </td>
                     <td className="py-3 px-3 text-xs font-bold">
-                      <span
-                        className={
-                          isCredit
-                            ? "text-emerald-700 dark:text-emerald-400"
-                            : "text-amber-700 dark:text-amber-400"
-                        }
-                      >
-                        {tx.type}
-                      </span>
+                      <div className="space-y-1">
+                        <span
+                          className={
+                            isPendingConfirm
+                              ? "text-amber-700 dark:text-amber-400 block"
+                              : isRejected
+                              ? "text-rose-600 dark:text-rose-400 block"
+                              : isCredit
+                              ? "text-emerald-700 dark:text-emerald-400 block"
+                              : "text-indigo-700 dark:text-indigo-400 block"
+                          }
+                        >
+                          {tx.type}
+                          {tx.status ? ` · ${tx.status}` : ""}
+                        </span>
+                        {isPendingConfirm && (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={actionBusyId === tx.id}
+                              onClick={() =>
+                                void handleConfirmTx(tx, "Successful")
+                              }
+                              className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                              <CheckCircle2 className="w-3 h-3" />
+                              <span>Confirm</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={actionBusyId === tx.id}
+                              onClick={() =>
+                                void handleConfirmTx(tx, "Rejected")
+                              }
+                              className="px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[10px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                            >
+                              <XCircle className="w-3 h-3" />
+                              <span>Reject</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </td>
                     <td
                       className={`py-3 px-4 text-right font-extrabold tabular-kes whitespace-nowrap ${
-                        isCredit
+                        isRejected
+                          ? "text-slate-400 line-through"
+                          : isCredit
                           ? "text-emerald-700 dark:text-emerald-400"
                           : "text-slate-900 dark:text-white"
                       }`}

@@ -21,13 +21,19 @@ interface OverviewDashboardProps {
   onNavigate: (route: AdminRoute) => void;
 }
 
-const COLLECTION_SERIES = [
-  { month: "Jan", mainTvet: 410000, mcaCenters: 115000 },
-  { month: "Feb", mainTvet: 520000, mcaCenters: 162000 },
-  { month: "Mar", mainTvet: 485000, mcaCenters: 194000 },
-  { month: "Apr", mainTvet: 615000, mcaCenters: 228000 },
-  { month: "May", mainTvet: 740000, mcaCenters: 285000 },
-  { month: "Jun", mainTvet: 695000, mcaCenters: 312000 },
+const MONTH_LABELS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
 export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
@@ -51,19 +57,47 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
     [students, canAccessCenter]
   );
 
-  const metrics = useMemo(() => {
-    const scopedTxs = transactions.filter((t) => canAccessCenter(t.centerId));
-    const totalCollected = scopedTxs
-      .filter((t) => t.type === "CREDIT")
-      .reduce((sum, t) => sum + t.amount, 0);
-    const totalBilled = scopedTxs
-      .filter((t) => t.type === "DEBIT")
-      .reduce((sum, t) => sum + t.amount, 0);
-    const outstandingBalance = Math.max(0, totalBilled - totalCollected);
+  const validCredits = useMemo(
+    () =>
+      transactions.filter(
+        (t) =>
+          canAccessCenter(t.centerId) &&
+          t.type === "CREDIT" &&
+          t.status !== "Failed" &&
+          t.status !== "Rejected" &&
+          t.status !== "Pending Confirmation"
+      ),
+    [transactions, canAccessCenter]
+  );
 
+  const validDebits = useMemo(
+    () =>
+      transactions.filter(
+        (t) =>
+          canAccessCenter(t.centerId) &&
+          t.type === "DEBIT" &&
+          t.status !== "Failed" &&
+          t.status !== "Rejected"
+      ),
+    [transactions, canAccessCenter]
+  );
+
+  const metrics = useMemo(() => {
+    const totalCollected = validCredits.reduce((sum, t) => sum + t.amount, 0);
+    const totalBilled = validDebits.reduce((sum, t) => sum + t.amount, 0);
+    const pendingConfirmations = transactions.filter(
+      (t) =>
+        canAccessCenter(t.centerId) && t.status === "Pending Confirmation"
+    ).length;
+
+    let sumBalances = 0;
     let clearedCount = 0;
+    let claimedCount = 0;
     for (const s of scopedStudents) {
-      if (getStudentBalance(s.admissionNo).clearedForExams) clearedCount += 1;
+      const bal = getStudentBalance(s.admissionNo);
+      sumBalances += Math.max(0, bal.currentBalance);
+      if (bal.clearedForExams) clearedCount += 1;
+      if (s.accountClaimed) claimedCount += 1;
     }
 
     const pendingDisputes = disputes.filter(
@@ -72,55 +106,110 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
 
     return {
       totalCollected,
+      totalBilled,
       activeTrainees: scopedStudents.length,
+      claimedCount,
       clearedCount,
-      outstandingBalance,
+      outstandingBalance:
+        scopedStudents.length > 0
+          ? sumBalances
+          : Math.max(0, totalBilled - totalCollected),
       pendingDisputes,
+      pendingConfirmations,
+      creditTxCount: validCredits.length,
     };
-  }, [transactions, scopedStudents, disputes, canAccessCenter, getStudentBalance]);
+  }, [
+    transactions,
+    validCredits,
+    validDebits,
+    scopedStudents,
+    disputes,
+    canAccessCenter,
+    getStudentBalance,
+  ]);
+
+  const collectionSeries = useMemo(() => {
+    const now = new Date();
+    const buckets: Array<{
+      key: string;
+      month: string;
+      mainTvet: number;
+      mcaCenters: number;
+    }> = [];
+    for (let i = 5; i >= 0; i -= 1) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      buckets.push({
+        key,
+        month: `${MONTH_LABELS[d.getMonth()]}`,
+        mainTvet: 0,
+        mcaCenters: 0,
+      });
+    }
+    const bucketMap = new Map(buckets.map((b) => [b.key, b]));
+    for (const tx of validCredits) {
+      const key = String(tx.date || "").slice(0, 7);
+      const bucket = bucketMap.get(key);
+      if (!bucket) continue;
+      if (tx.programType === "empowerment_center" || tx.centerId !== "main_tvet") {
+        bucket.mcaCenters += tx.amount;
+      } else {
+        bucket.mainTvet += tx.amount;
+      }
+    }
+    return buckets;
+  }, [validCredits]);
 
   const courseBars = useMemo(() => {
-    return courses.map((crs) => {
-      const count = scopedStudents.filter((s) => s.course === crs.name).length;
-      return {
+    const active = courses
+      .map((crs) => ({
         label: crs.code,
         fullName: crs.name,
-        count,
+        count: scopedStudents.filter((s) => s.course === crs.name).length,
         examBody: crs.examBody,
-      };
-    });
+      }))
+      .sort((a, b) => b.count - a.count);
+    return active;
   }, [courses, scopedStudents]);
 
-  const maxBarCount = Math.max(2, ...courseBars.map((b) => b.count));
+  const maxBarCount = Math.max(1, ...courseBars.map((b) => b.count));
 
-  // SVG Area / Line Chart Coordinates (width 520, height 190)
+  // SVG Area / Line Chart Coordinates (width 520, height 175)
   const chartW = 520;
   const chartH = 175;
   const padX = 28;
   const padY = 18;
-  const maxVal = 800000;
+  const peakSeriesVal = Math.max(
+    0,
+    ...collectionSeries.flatMap((d) => [d.mainTvet, d.mcaCenters])
+  );
+  const maxVal = peakSeriesVal > 0 ? peakSeriesVal * 1.15 : 10000;
 
   const getPoint = (idx: number, val: number) => {
     const x =
-      padX + (idx / (COLLECTION_SERIES.length - 1)) * (chartW - padX * 2);
+      padX + (idx / Math.max(1, collectionSeries.length - 1)) * (chartW - padX * 2);
     const y = chartH - padY - (val / maxVal) * (chartH - padY * 2);
     return { x, y };
   };
 
-  const mainPath = COLLECTION_SERIES.map((d, i) => {
-    const { x, y } = getPoint(i, d.mainTvet);
-    return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(" ");
+  const mainPath = collectionSeries
+    .map((d, i) => {
+      const { x, y } = getPoint(i, d.mainTvet);
+      return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
 
   const mainArea = `${mainPath} L${getPoint(
-    COLLECTION_SERIES.length - 1,
+    collectionSeries.length - 1,
     0
   ).x.toFixed(1)},${chartH - padY} L${padX},${chartH - padY} Z`;
 
-  const mcaPath = COLLECTION_SERIES.map((d, i) => {
-    const { x, y } = getPoint(i, d.mcaCenters);
-    return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-  }).join(" ");
+  const mcaPath = collectionSeries
+    .map((d, i) => {
+      const { x, y } = getPoint(i, d.mcaCenters);
+      return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
 
   const quickModules: Array<{
     title: string;
@@ -237,7 +326,10 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
             </div>
           </div>
           <p className="text-xs text-purple-100 tabular-kes">
-            +14.2% vs last term · M-Pesa &amp; Bank
+            {metrics.creditTxCount} verified credit(s)
+            {metrics.pendingConfirmations > 0
+              ? ` · ${metrics.pendingConfirmations} awaiting confirmation`
+              : " · Live ledger"}
           </p>
         </div>
 
@@ -257,7 +349,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
             </div>
           </div>
           <p className="text-xs text-emerald-50 tabular-kes">
-            +9.6% intake growth · KNEC &amp; NITA
+            {metrics.claimedCount} portal-claimed account(s)
           </p>
         </div>
 
@@ -345,7 +437,7 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 Fee Collections &amp; M-Pesa Trends
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Main TVET vs. MCA Empowerment Centers (Jan – Jun 2026)
+                Last 6 months of verified payments from live ledger
               </p>
             </div>
             <button
@@ -422,12 +514,12 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
                 strokeLinejoin="round"
               />
 
-              {COLLECTION_SERIES.map((d, idx) => {
+              {collectionSeries.map((d, idx) => {
                 const pMain = getPoint(idx, d.mainTvet);
                 const pMca = getPoint(idx, d.mcaCenters);
                 return (
                   <g
-                    key={d.month}
+                    key={d.key}
                     onMouseEnter={() => setHoveredMonthIdx(idx)}
                     onMouseLeave={() => setHoveredMonthIdx(null)}
                     className="cursor-pointer"
@@ -457,16 +549,22 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
               })}
             </svg>
 
-            {hoveredMonthIdx !== null && (
+            {peakSeriesVal === 0 && (
+              <p className="mt-1 text-center text-xs text-slate-500 dark:text-slate-400">
+                No verified payment credits recorded in the last 6 months yet.
+              </p>
+            )}
+
+            {hoveredMonthIdx !== null && collectionSeries[hoveredMonthIdx] && (
               <div className="mt-1 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-slate-800 dark:text-white">
-                  {COLLECTION_SERIES[hoveredMonthIdx].month} 2026 Collections
+                  {collectionSeries[hoveredMonthIdx].month} Collections
                 </span>
                 <span className="tabular-kes text-indigo-600 dark:text-indigo-400 font-semibold">
-                  Main TVET: {formatKsh(COLLECTION_SERIES[hoveredMonthIdx].mainTvet)}
+                  Main TVET: {formatKsh(collectionSeries[hoveredMonthIdx].mainTvet)}
                 </span>
                 <span className="tabular-kes text-emerald-600 dark:text-emerald-400 font-semibold">
-                  MCA Centers: {formatKsh(COLLECTION_SERIES[hoveredMonthIdx].mcaCenters)}
+                  MCA Centers: {formatKsh(collectionSeries[hoveredMonthIdx].mcaCenters)}
                 </span>
               </div>
             )}
@@ -495,33 +593,42 @@ export const OverviewDashboard: React.FC<OverviewDashboardProps> = ({
           </div>
 
           <div className="space-y-3 pt-1">
-            {courseBars.map((bar) => {
-              const pct = Math.max(8, Math.round((bar.count / maxBarCount) * 100));
-              return (
-                <div key={bar.label} className="space-y-1">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
-                      {bar.fullName}
-                    </span>
-                    <span className="font-mono-code font-bold text-slate-900 dark:text-white shrink-0 tabular-kes">
-                      {bar.count}
-                    </span>
+            {scopedStudents.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
+                No trainees found in your live Firebase database for this branch filter.
+              </div>
+            ) : (
+              courseBars.map((bar) => {
+                const pct =
+                  bar.count === 0
+                    ? 0
+                    : Math.max(8, Math.round((bar.count / maxBarCount) * 100));
+                return (
+                  <div key={bar.label} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
+                        {bar.fullName}
+                      </span>
+                      <span className="font-mono-code font-bold text-slate-900 dark:text-white shrink-0 tabular-kes">
+                        {bar.count}
+                      </span>
+                    </div>
+                    <div className="h-2.5 w-full rounded-md bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div
+                        className={`h-full rounded-md ${
+                          bar.examBody === "NITA"
+                            ? "bg-emerald-500"
+                            : bar.examBody === "TVET CDACC"
+                            ? "bg-cyan-500"
+                            : "bg-indigo-600"
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="h-2.5 w-full rounded-md bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                    <div
-                      className={`h-full rounded-md ${
-                        bar.examBody === "NITA"
-                          ? "bg-emerald-500"
-                          : bar.examBody === "TVET CDACC"
-                          ? "bg-cyan-500"
-                          : "bg-indigo-600"
-                      }`}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         </div>
       </section>

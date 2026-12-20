@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { usePortalData } from "../../context/PortalDataContext";
 
@@ -15,6 +15,17 @@ export const TermUnitRegistrationPage: React.FC = () => {
     scopedStudents[0]?.admissionNo || ""
   );
   const [savedToast, setSavedToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (
+      scopedStudents.length > 0 &&
+      !scopedStudents.some((s) => s.admissionNo === selectedAdm)
+    ) {
+      setSelectedAdm(scopedStudents[0].admissionNo);
+    } else if (scopedStudents.length === 0 && selectedAdm !== "") {
+      setSelectedAdm("");
+    }
+  }, [scopedStudents, selectedAdm]);
 
   const selectedStudent =
     scopedStudents.find((s) => s.admissionNo === selectedAdm) ||
@@ -63,13 +74,17 @@ export const TermUnitRegistrationPage: React.FC = () => {
             Select Trainee in Active Center
           </label>
           <select
+            disabled={scopedStudents.length === 0}
             value={selectedStudent?.admissionNo || ""}
             onChange={(e) => {
               setSelectedAdm(e.target.value);
               setSavedToast(null);
             }}
-            className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+            className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg disabled:opacity-60"
           >
+            {scopedStudents.length === 0 && (
+              <option value="">No trainees in active branch</option>
+            )}
             {scopedStudents.map((s) => (
               <option key={s.docId} value={s.admissionNo}>
                 {s.admissionNo} — {s.fullName}

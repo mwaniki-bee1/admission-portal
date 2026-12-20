@@ -87,6 +87,8 @@ export interface StudentRecord {
   pendingClaimEmail?: string | null;
   pendingClaimAt?: string | null;
   registeredUnits: string[];
+  totalBilled?: number;
+  totalPaid?: number;
   createdAt: string;
   createdBy: string;
 }
@@ -176,6 +178,9 @@ export interface LedgerTransactionRecord {
   term: string;
   date: string;
   postedBy: string;
+  status?: string;
+  studentDocId?: string;
+  source?: "student_subcollection" | "ledger_entries";
 }
 
 export interface OpeningBalanceRecord {
@@ -285,11 +290,18 @@ export interface StudentRequestRecord {
   centerId: string;
   admissionNo: string;
   studentName: string;
-  category: "Academic Deferment" | "Attachment Letter" | "ID Replacement" | "Course Transfer";
+  category: string;
   details: string;
+  effectiveTerm?: string;
   status: "Pending" | "Approved" | "Rejected";
   staffReply?: string;
   submittedAt: string;
+  studentDocId?: string;
+  attachmentUrl?: string;
+  attachmentDataUrl?: string;
+  attachmentName?: string;
+  attachmentType?: string;
+  attachmentSize?: number;
 }
 
 export interface ClearanceStatusRecord {

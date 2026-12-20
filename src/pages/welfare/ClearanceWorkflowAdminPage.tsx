@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { usePortalData } from "../../context/PortalDataContext";
 
@@ -9,6 +9,7 @@ export const ClearanceWorkflowAdminPage: React.FC = () => {
   const { staff } = useAuth();
   const { clearances, centers, canAccessCenter, updateClearanceSignOff } =
     usePortalData();
+  const [toast, setToast] = useState<string | null>(null);
 
   const visibleClearances = useMemo(
     () => clearances.filter((c) => canAccessCenter(c.centerId)),
@@ -36,6 +37,12 @@ export const ClearanceWorkflowAdminPage: React.FC = () => {
           Sign off graduation, NITA trade test, and transfer clearances across Academics, Finance, Welfare, and Workshop stores.
         </p>
       </div>
+
+      {toast && (
+        <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+          {toast}
+        </div>
+      )}
 
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
@@ -90,13 +97,11 @@ export const ClearanceWorkflowAdminPage: React.FC = () => {
                           <select
                             disabled={!editable}
                             value={val}
-                            onChange={(e) =>
-                              updateClearanceSignOff(
-                                c.id,
-                                dept,
-                                e.target.value as SignOffState
-                              )
-                            }
+                            onChange={(e) => {
+                              const nextState = e.target.value as SignOffState;
+                              updateClearanceSignOff(c.id, dept, nextState);
+                              setToast(`Updated ${dept} sign-off for ${c.admissionNo} to ${nextState}.`);
+                            }}
                             className={`px-2 py-1 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-65 ${
                               val === "Cleared"
                                 ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400"
@@ -127,6 +132,16 @@ export const ClearanceWorkflowAdminPage: React.FC = () => {
                   </tr>
                 );
               })}
+              {visibleClearances.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="py-10 text-center text-xs text-slate-500 dark:text-slate-400"
+                  >
+                    No clearance applications recorded for this branch filter yet.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

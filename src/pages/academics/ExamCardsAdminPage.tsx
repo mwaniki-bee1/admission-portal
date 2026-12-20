@@ -13,6 +13,7 @@ export const ExamCardsAdminPage: React.FC = () => {
   } = usePortalData();
 
   const [previewAdm, setPreviewAdm] = useState<string | null>(null);
+  const [actionMsg, setActionMsg] = useState<string | null>(null);
 
   const rows = useMemo(() => {
     return students
@@ -48,6 +49,12 @@ export const ExamCardsAdminPage: React.FC = () => {
           Automatically verifies term unit registration and the 75% minimum fee clearance threshold before card issuance.
         </p>
       </div>
+
+      {actionMsg && (
+        <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+          {actionMsg}
+        </div>
+      )}
 
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
@@ -116,7 +123,11 @@ export const ExamCardsAdminPage: React.FC = () => {
                           </button>
                           <button
                             type="button"
-                            onClick={() => toggleExamCard(r.stu.admissionNo, false)}
+                            onClick={() => {
+                              toggleExamCard(r.stu.admissionNo, false);
+                              if (previewAdm === r.stu.admissionNo) setPreviewAdm(null);
+                              setActionMsg(`Revoked examination card for ${r.stu.admissionNo}.`);
+                            }}
                             className="px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
                           >
                             Revoke
@@ -125,13 +136,18 @@ export const ExamCardsAdminPage: React.FC = () => {
                       ) : (
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
                             toggleExamCard(
                               r.stu.admissionNo,
                               true,
                               !eligible ? "Special Academic Override" : undefined
-                            )
-                          }
+                            );
+                            setActionMsg(
+                              eligible
+                                ? `Issued examination card for ${r.stu.admissionNo}.`
+                                : `Issued override examination card for ${r.stu.admissionNo}.`
+                            );
+                          }}
                           className="px-3 py-1.5 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
                         >
                           {eligible ? "Issue Exam Card" : "Override & Issue"}
@@ -141,6 +157,16 @@ export const ExamCardsAdminPage: React.FC = () => {
                   </tr>
                 );
               })}
+              {rows.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={6}
+                    className="py-10 text-center text-xs text-slate-500 dark:text-slate-400"
+                  >
+                    No trainees found in your live Firebase database for this branch filter.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

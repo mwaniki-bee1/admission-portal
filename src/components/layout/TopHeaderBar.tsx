@@ -65,14 +65,24 @@ export const TopHeaderBar: React.FC<TopHeaderBarProps> = ({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  const pendingDisputes = useMemo(
-    () => disputes.filter((d) => d.status === "Pending" && canAccessCenter(d.centerId)),
-    [disputes, canAccessCenter]
-  );
-  const pendingActivations = useMemo(
-    () => activations.filter((a) => a.status === "Pending" && canAccessCenter(a.centerId)),
-    [activations, canAccessCenter]
-  );
+  const pendingDisputes = useMemo(() => {
+    if (staff.department !== "finance" && staff.department !== "super_admin") {
+      return [];
+    }
+    return disputes.filter(
+      (d) => d.status === "Pending" && canAccessCenter(d.centerId)
+    );
+  }, [disputes, canAccessCenter, staff.department]);
+
+  const pendingActivations = useMemo(() => {
+    if (staff.department !== "welfare" && staff.department !== "super_admin") {
+      return [];
+    }
+    return activations.filter(
+      (a) => a.status === "Pending" && canAccessCenter(a.centerId)
+    );
+  }, [activations, canAccessCenter, staff.department]);
+
   const alertCount = pendingDisputes.length + pendingActivations.length;
 
   const searchResults = useMemo(() => {

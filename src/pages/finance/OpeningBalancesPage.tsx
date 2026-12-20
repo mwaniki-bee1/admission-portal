@@ -1,12 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { AlertCircle, BookOpenCheck, CheckCircle2, Download, Upload } from "lucide-react";
 import { usePortalData } from "../../context/PortalDataContext";
 import { formatKsh } from "../../data/seedData";
 import { OpeningBalanceRecord } from "../../types/portal";
 
 const SAMPLE_OB_CSV = `admissionNo,balanceType,amount,cutoffDate,referenceBookNo,notes
-B144/36000/2025,Arrears (Debit),1500,2026-01-05,FOLIO-BK-2025-114,2025 Term 3 workshop materials balance
-B144/36012/2025,Overpayment (Credit),2000,2026-01-05,FOLIO-BK-2025-118,Prior CDF cheque excess carried forward`;
+ICT/109/2025,Arrears (Debit),1500,2026-01-05,FOLIO-BK-2025-114,2025 Term 3 workshop materials balance`;
 
 export const OpeningBalancesPage: React.FC = () => {
   const {
@@ -37,8 +36,19 @@ export const OpeningBalancesPage: React.FC = () => {
   } | null>(null);
 
   // Bulk CSV state
-  const [csvText, setCsvText] = useState(SAMPLE_OB_CSV);
+  const [csvText, setCsvText] = useState("");
   const [bulkReport, setBulkReport] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (
+      accessibleStudents.length > 0 &&
+      !accessibleStudents.some((s) => s.admissionNo === selectedAdm)
+    ) {
+      setSelectedAdm(accessibleStudents[0].admissionNo);
+    } else if (accessibleStudents.length === 0 && selectedAdm !== "") {
+      setSelectedAdm("");
+    }
+  }, [accessibleStudents, selectedAdm]);
 
   const visibleBalances = useMemo(
     () => openingBalances.filter((b) => canAccessCenter(b.centerId)),
@@ -223,10 +233,14 @@ export const OpeningBalancesPage: React.FC = () => {
                 Trainee (Existing Admission No)
               </label>
               <select
+                disabled={accessibleStudents.length === 0}
                 value={selectedAdm}
                 onChange={(e) => setSelectedAdm(e.target.value)}
-                className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+                className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg disabled:opacity-60"
               >
+                {accessibleStudents.length === 0 && (
+                  <option value="">No trainees in active branch</option>
+                )}
                 {accessibleStudents.map((s) => (
                   <option key={s.docId} value={s.admissionNo}>
                     {s.admissionNo} — {s.fullName}
@@ -308,7 +322,8 @@ export const OpeningBalancesPage: React.FC = () => {
 
             <button
               type="submit"
-              className="px-4 py-2 text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer"
+              disabled={accessibleStudents.length === 0}
+              className="px-4 py-2 text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg cursor-pointer"
             >
               Post Verified Opening Balance
             </button>
@@ -347,6 +362,7 @@ export const OpeningBalancesPage: React.FC = () => {
             rows={4}
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
+            placeholder="Paste CSV rows (admissionNo,balanceType,amount,cutoffDate,referenceBookNo,notes) or upload a .csv file above..."
             className="w-full px-3 py-2 text-xs font-mono-code bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
           />
 

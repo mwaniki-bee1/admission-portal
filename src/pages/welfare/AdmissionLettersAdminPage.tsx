@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Printer } from "lucide-react";
 import { usePortalData } from "../../context/PortalDataContext";
 import { formatKsh } from "../../data/seedData";
@@ -20,6 +20,17 @@ export const AdmissionLettersAdminPage: React.FC = () => {
   const [selectedAdm, setSelectedAdm] = useState(
     accessibleStudents[0]?.admissionNo || ""
   );
+
+  useEffect(() => {
+    if (
+      accessibleStudents.length > 0 &&
+      !accessibleStudents.some((s) => s.admissionNo === selectedAdm)
+    ) {
+      setSelectedAdm(accessibleStudents[0].admissionNo);
+    } else if (accessibleStudents.length === 0 && selectedAdm !== "") {
+      setSelectedAdm("");
+    }
+  }, [accessibleStudents, selectedAdm]);
 
   const stu =
     accessibleStudents.find((s) => s.admissionNo === selectedAdm) ||
@@ -54,10 +65,14 @@ export const AdmissionLettersAdminPage: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <select
+            disabled={accessibleStudents.length === 0}
             value={stu?.admissionNo || ""}
             onChange={(e) => setSelectedAdm(e.target.value)}
-            className="px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg"
+            className="px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg disabled:opacity-60"
           >
+            {accessibleStudents.length === 0 && (
+              <option value="">No trainees in active branch</option>
+            )}
             {accessibleStudents.map((s) => (
               <option key={s.docId} value={s.admissionNo}>
                 {s.admissionNo} — {s.fullName}
@@ -66,14 +81,21 @@ export const AdmissionLettersAdminPage: React.FC = () => {
           </select>
           <button
             type="button"
+            disabled={!stu}
             onClick={() => window.print()}
-            className="px-3.5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             <span>Print Letter</span>
           </button>
         </div>
       </div>
+
+      {!stu && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center text-xs text-slate-500 dark:text-slate-400">
+          No trainees found in your live Firebase database for this branch filter.
+        </div>
+      )}
 
       {stu && center && (
         <section className="print-only-sheet bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6 sm:p-8 max-w-4xl space-y-6">

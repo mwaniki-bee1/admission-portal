@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Download, FileText, Printer } from "lucide-react";
 import { usePortalData } from "../../context/PortalDataContext";
 import { formatKsh } from "../../data/seedData";
@@ -25,6 +25,17 @@ export const ProformaStatementsPage: React.FC = () => {
   const [sponsorName, setSponsorName] = useState("Manyatta NG-CDF Bursary Committee");
   const [proformaAmt, setProformaAmt] = useState("15750");
   const [issuedToast, setIssuedToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (
+      accessibleStudents.length > 0 &&
+      !accessibleStudents.some((s) => s.admissionNo === selectedAdm)
+    ) {
+      setSelectedAdm(accessibleStudents[0].admissionNo);
+    } else if (accessibleStudents.length === 0 && selectedAdm !== "") {
+      setSelectedAdm("");
+    }
+  }, [accessibleStudents, selectedAdm]);
 
   const activeStu =
     accessibleStudents.find((s) => s.admissionNo === selectedAdm) ||
@@ -98,8 +109,9 @@ export const ProformaStatementsPage: React.FC = () => {
 
         <button
           type="button"
+          disabled={accessibleStudents.length === 0}
           onClick={handleExportConsolidatedCsv}
-          className="px-3.5 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+          className="px-3.5 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 disabled:opacity-50 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
         >
           <Download className="w-4 h-4 text-emerald-600" />
           <span>Export Branch Fee CSV</span>
@@ -113,10 +125,14 @@ export const ProformaStatementsPage: React.FC = () => {
             1. Select Trainee Account
           </h2>
           <select
+            disabled={accessibleStudents.length === 0}
             value={activeStu?.admissionNo || ""}
             onChange={(e) => setSelectedAdm(e.target.value)}
-            className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+            className="w-full px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg disabled:opacity-60"
           >
+            {accessibleStudents.length === 0 && (
+              <option value="">No trainees in active branch</option>
+            )}
             {accessibleStudents.map((s) => (
               <option key={s.docId} value={s.admissionNo}>
                 {s.admissionNo} — {s.fullName}
@@ -178,7 +194,8 @@ export const ProformaStatementsPage: React.FC = () => {
             </div>
             <button
               type="submit"
-              className="py-2 px-4 text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg cursor-pointer"
+              disabled={!activeStu}
+              className="py-2 px-4 text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg cursor-pointer"
             >
               Generate Proforma
             </button>
@@ -275,6 +292,16 @@ export const ProformaStatementsPage: React.FC = () => {
                     </td>
                   </tr>
                 ))}
+                {studentTxs.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={5}
+                      className="py-6 text-center text-xs text-slate-500 dark:text-slate-400"
+                    >
+                      No ledger entries recorded for this trainee yet.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -325,6 +352,16 @@ export const ProformaStatementsPage: React.FC = () => {
                   </td>
                 </tr>
               ))}
+              {visibleProformas.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="py-8 text-center text-xs text-slate-500 dark:text-slate-400"
+                  >
+                    No proforma invoices issued for this branch filter yet.
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

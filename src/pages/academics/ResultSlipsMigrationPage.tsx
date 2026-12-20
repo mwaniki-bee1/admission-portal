@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Plus, Printer } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { usePortalData } from "../../context/PortalDataContext";
@@ -32,6 +32,23 @@ export const ResultSlipsMigrationPage: React.FC = () => {
   const [priorOutcome, setPriorOutcome] = useState("Pass / Competent");
   const [printMode, setPrintMode] = useState(false);
 
+  useEffect(() => {
+    if (
+      scopedStudents.length > 0 &&
+      !scopedStudents.some((s) => s.admissionNo === selectedAdm)
+    ) {
+      setSelectedAdm(scopedStudents[0].admissionNo);
+    } else if (scopedStudents.length === 0 && selectedAdm !== "") {
+      setSelectedAdm("");
+    }
+  }, [scopedStudents, selectedAdm]);
+
+  useEffect(() => {
+    const onAfterPrint = () => setPrintMode(false);
+    window.addEventListener("afterprint", onAfterPrint);
+    return () => window.removeEventListener("afterprint", onAfterPrint);
+  }, []);
+
   const student =
     scopedStudents.find((s) => s.admissionNo === selectedAdm) ||
     scopedStudents[0];
@@ -60,6 +77,7 @@ export const ResultSlipsMigrationPage: React.FC = () => {
   }, [resultSlips, student, courses, staff.name]);
 
   const handleScoreChange = (idx: number, raw: number) => {
+    if (!student) return;
     const score = Math.max(0, Math.min(100, Number(raw) || 0));
     const { grade, remark } = computeGrade(score);
     const updatedScores = activeSlip.unitScores.map((u, i) =>
@@ -75,7 +93,7 @@ export const ResultSlipsMigrationPage: React.FC = () => {
 
   const handleAddPriorOutcome = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!priorStage.trim() || !priorOutcome.trim()) return;
+    if (!student || !priorStage.trim() || !priorOutcome.trim()) return;
     saveResultSlip({
       ...activeSlip,
       priorOutcomes: [
@@ -92,6 +110,7 @@ export const ResultSlipsMigrationPage: React.FC = () => {
   };
 
   const togglePublish = () => {
+    if (!student) return;
     saveResultSlip({
       ...activeSlip,
       status: activeSlip.status === "Published" ? "Draft" : "Published",
@@ -118,18 +137,20 @@ export const ResultSlipsMigrationPage: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             type="button"
+            disabled={!student}
             onClick={togglePublish}
-            className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg cursor-pointer"
+            className="px-4 py-2 text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-lg cursor-pointer"
           >
             {activeSlip.status === "Published" ? "Revert to Draft" : "Publish Result Slip"}
           </button>
           <button
             type="button"
+            disabled={!student}
             onClick={() => {
               setPrintMode(true);
               setTimeout(() => window.print(), 120);
             }}
-            className="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             <span>Print Result Slip</span>
@@ -144,10 +165,14 @@ export const ResultSlipsMigrationPage: React.FC = () => {
             Trainee:
           </label>
           <select
+            disabled={scopedStudents.length === 0}
             value={student?.admissionNo || ""}
             onChange={(e) => setSelectedAdm(e.target.value)}
-            className="w-full max-w-md px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+            className="w-full max-w-md px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg disabled:opacity-60"
           >
+            {scopedStudents.length === 0 && (
+              <option value="">No trainees in active branch</option>
+            )}
             {scopedStudents.map((s) => (
               <option key={s.docId} value={s.admissionNo}>
                 {s.admissionNo} — {s.fullName} ({s.course})
@@ -162,11 +187,16 @@ export const ResultSlipsMigrationPage: React.FC = () => {
               : "text-amber-600 dark:text-amber-400"
           }`}
         >
-          Status: {activeSlip.status}
+          Status: {student ? activeSlip.status : "No Trainee Selected"}
         </span>
       </div>
 
-      {/* Prior Outcomes Migration + Printable Result Sheet */}
+      {!student ? (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center text-xs text-slate-500 dark:text-slate-400">
+          No trainees found in your live Firebase database for this branch filter.
+        </div>
+      ) : (
+      /* Prior Outcomes Migration + Printable Result Sheet */
       <div className={`grid grid-cols-1 ${printMode ? "" : "lg:grid-cols-3"} gap-6`}>
         <div className="no-print bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -290,6 +320,7 @@ export const ResultSlipsMigrationPage: React.FC = () => {
           </table>
         </div>
       </div>
+      )}
     </div>
   );
 };
