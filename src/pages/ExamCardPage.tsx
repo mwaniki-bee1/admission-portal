@@ -1,6 +1,15 @@
 import React from "react";
 import { Lock, Printer, AlertTriangle } from "lucide-react";
-import { StudentProfile, DEFAULT_CURRICULUM, formatKes, isSafeImageDataUrl } from "../data/catalog";
+import {
+  INSTITUTION_INFO,
+  StudentProfile,
+  DEFAULT_CURRICULUM,
+  formatExamBodyLabel,
+  formatKes,
+  isSafeImageDataUrl,
+} from "../data/catalog";
+import { INITIAL_COURSES } from "../data/seedData";
+import { getEffectiveStudentBilling } from "../utils/feeCalculator";
 import { PortalRoute } from "../types/routes";
 
 interface ExamCardPageProps {
@@ -9,9 +18,7 @@ interface ExamCardPageProps {
 }
 
 export const ExamCardPage: React.FC<ExamCardPageProps> = ({ student, onNavigate }) => {
-  const billed = Number(student.totalBilled) || 0;
-  const paid = Number(student.totalPaid) || 0;
-  const balance = billed - paid;
+  const { balance } = getEffectiveStudentBilling(student, INITIAL_COURSES);
 
   const incompleteProfile = !student.programme || student.programme === "PENDING";
 
@@ -109,13 +116,16 @@ export const ExamCardPage: React.FC<ExamCardPageProps> = ({ student, onNavigate 
             <div className="flex flex-col sm:flex-row justify-between gap-4 pb-6 mb-6 border-b-2 border-[#bec3cf]">
               <div>
                 <h2 className="text-xl font-extrabold text-[#2d3553]">
-                  Kangaru Vocational Training Centre
+                  {INSTITUTION_INFO.name}
                 </h2>
-                <p className="text-sm text-[#565d7b]">
-                  Office of the Registrar (Academic &amp; Examinations) · Embu, Kenya
+                <p className="text-xs font-semibold italic text-[#d97706]">
+                  {INSTITUTION_INFO.tagline}
                 </p>
                 <p className="text-sm text-[#565d7b]">
-                  <strong>TVETA Reg No:</strong> TVETA/PUBLIC/VTC/0085/2021
+                  {INSTITUTION_INFO.location} · Mobile: {INSTITUTION_INFO.phone}
+                </p>
+                <p className="text-sm text-[#565d7b]">
+                  Email: {INSTITUTION_INFO.email} · <strong>{INSTITUTION_INFO.regNo}</strong>
                 </p>
               </div>
               <div className="sm:text-right">
@@ -123,8 +133,7 @@ export const ExamCardPage: React.FC<ExamCardPageProps> = ({ student, onNavigate 
                   EXAMINATION CARD
                 </h3>
                 <p className="text-sm mt-1">
-                  <strong>Exam Body:</strong>{" "}
-                  {student.programme.includes("(NITA)") ? "NITA Trade Test" : "KNEC Artisan"}
+                  <strong>Exam Body:</strong> {formatExamBodyLabel(student.programme)}
                 </p>
                 <p className="text-sm font-tabular">
                   <strong>Date Issued:</strong> {issuedDate}

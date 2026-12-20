@@ -74,9 +74,18 @@ export interface StudentRecord {
   admissionYear: string; // Immutable after creation (e.g., 2025, 2026)
   programType: ProgramType; // Immutable after creation
   course: string;
-  level: "KNEC Artisan" | "KNEC Craft" | "KNEC Diploma" | "NITA Grade III" | "NITA Short Course";
+  level:
+    | "KNEC Artisan"
+    | "KNEC Craft"
+    | "KNEC Diploma"
+    | "NITA Grade III"
+    | "NITA Grade II"
+    | "NITA Grade I"
+    | "NITA Short Course"
+    | "Modularized Levels 1–5"
+    | "RPL Assessment";
   term: string;
-  examBody: "KNEC" | "NITA" | "TVET CDACC";
+  examBody: "KNEC" | "NITA" | "MODULARIZED" | "RPL" | "TVET CDACC";
   studyMode: "Full-Time" | "Day-Only" | "Part-Time";
   accountActivated: boolean;
   accountClaimed: boolean;

@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { db, storage } from "../firebase";
 import { StudentProfile } from "../data/catalog";
+import { INITIAL_COURSES } from "../data/seedData";
+import { getEffectiveStudentBilling } from "../utils/feeCalculator";
 
 interface RequestsAndClearancePageProps {
   uid: string;
@@ -315,7 +317,10 @@ export const RequestsAndClearancePage: React.FC<RequestsAndClearancePageProps> =
   };
 
   const filteredHistory = history.filter((h) => h.category === mode);
-  const balance = (Number(student.totalBilled) || 0) - (Number(student.totalPaid) || 0);
+  const { billed: effectiveBilled, balance } = getEffectiveStudentBilling(
+    student,
+    INITIAL_COURSES
+  );
 
   return (
     <div className="space-y-6">
@@ -483,7 +488,7 @@ export const RequestsAndClearancePage: React.FC<RequestsAndClearancePageProps> =
               <div className="space-y-3 text-sm">
                 {CLEARANCE_DEPARTMENTS.map((d) => {
                   const isFinance = d.dept.includes("Finance");
-                  const financeReady = Number(student.totalBilled || 0) > 0 && balance <= 0;
+                  const financeReady = effectiveBilled > 0 && balance <= 0;
                   return (
                     <div
                       key={d.dept}

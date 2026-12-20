@@ -2,7 +2,14 @@ import React, { useState, useEffect } from "react";
 import { collection, query, orderBy, getDocs } from "firebase/firestore";
 import { Printer } from "lucide-react";
 import { db } from "../firebase";
-import { StudentProfile, TransactionRecord, formatKes } from "../data/catalog";
+import {
+  INSTITUTION_INFO,
+  StudentProfile,
+  TransactionRecord,
+  formatKes,
+} from "../data/catalog";
+import { INITIAL_COURSES } from "../data/seedData";
+import { getEffectiveStudentBilling } from "../utils/feeCalculator";
 
 interface FeeStatementPageProps {
   uid: string;
@@ -56,8 +63,29 @@ export const FeeStatementPage: React.FC<FeeStatementPageProps> = ({ uid, student
   let totalDebits = 0;
   let totalCredits = 0;
 
-  const computedRows = transactions
-    .filter((tx) => tx.status !== "Failed" && tx.status !== "Pending Confirmation")
+  const validTransactions = transactions.filter(
+    (tx) => tx.status !== "Failed" && tx.status !== "Pending Confirmation"
+  );
+  const hasDebitRow = validTransactions.some((tx) => tx.type === "DEBIT");
+  const effectiveBilling = getEffectiveStudentBilling(student, INITIAL_COURSES);
+
+  const ledgerRows: TransactionRecord[] =
+    !hasDebitRow && effectiveBilling.billed > 0
+      ? [
+          {
+            id: "course-fee-assessment",
+            date: student.createdAt || "",
+            reference: "COURSE-FEE",
+            description: `${student.currentStage || "Term 1"} Fee Assessment — ${student.programme}`,
+            type: "DEBIT",
+            amount: effectiveBilling.billed,
+            status: "Successful",
+          },
+          ...validTransactions,
+        ]
+      : validTransactions;
+
+  const computedRows = ledgerRows
     .map((tx) => {
       const amt = Number(tx.amount) || 0;
       const isDebit = tx.type === "DEBIT";
@@ -167,11 +195,17 @@ export const FeeStatementPage: React.FC<FeeStatementPageProps> = ({ uid, student
         <div className="flex flex-col sm:flex-row justify-between gap-4 pb-6 mb-6 border-b-2 border-[#bec3cf]">
           <div>
             <h2 className="text-xl font-extrabold text-[#2d3553]">
-              Kangaru Vocational Training Centre
+              {INSTITUTION_INFO.name}
             </h2>
-            <p className="text-sm text-[#565d7b]">Office of Finance · Embu, Kenya</p>
+            <p className="text-xs font-semibold italic text-[#d97706]">
+              {INSTITUTION_INFO.tagline}
+            </p>
+            <p className="text-sm text-[#565d7b]">{INSTITUTION_INFO.location}</p>
             <p className="text-sm text-[#565d7b]">
-              <strong>TVETA Reg No:</strong> TVETA/PUBLIC/VTC/0085/2021
+              Mobile: {INSTITUTION_INFO.phone} · Email: {INSTITUTION_INFO.email}
+            </p>
+            <p className="text-sm text-[#565d7b]">
+              <strong>Reg No:</strong> {INSTITUTION_INFO.regNo}
             </p>
           </div>
           <div className="sm:text-right">

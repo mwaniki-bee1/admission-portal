@@ -554,6 +554,7 @@ export function App() {
         <div className="student-portal-root">
           <PortalLayout
             currentRoute={studentRoute}
+            student={studentProfile}
             onNavigate={handleStudentNavigate}
             onLogout={handleStudentLogout}
           >

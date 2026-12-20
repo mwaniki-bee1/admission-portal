@@ -88,7 +88,7 @@ service cloud.firestore {
 
     // Guardrail 2: Branch / MCA Empowerment Center isolation
     function isSameCenter(targetCenterId) {
-      return isSuperAdmin() || (getCenter() == 'all' && isSuperAdmin()) || (
+      return isSuperAdmin() || (getCenter() == 'all' && isAcademics()) || (
         targetCenterId is string && getCenter() != '' && getCenter() == targetCenterId
       );
     }
@@ -231,6 +231,15 @@ service cloud.firestore {
             incoming().get('feeBalance', 0) == existing().get('feeBalance', 0) &&
             incoming().get('totalBilled', 0) == existing().get('totalBilled', 0) &&
             incoming().get('totalPaid', 0) == existing().get('totalPaid', 0)
+          ) || (
+            // Allow Academics to apply initial course term billing when totalBilled is 0
+            // (even if a partial payment already exists), keeping totalPaid strictly locked.
+            existing().get('totalBilled', 0) == 0 &&
+            incoming().get('totalPaid', 0) == existing().get('totalPaid', 0) &&
+            incoming().get('totalBilled', 0) is number &&
+            incoming().get('totalBilled', 0) > 0 &&
+            incoming().get('totalBilled', 0) <= 500000 &&
+            incoming().get('feeBalance', 0) == incoming().get('totalBilled', 0) - existing().get('totalPaid', 0)
           )
         )
       ) || (

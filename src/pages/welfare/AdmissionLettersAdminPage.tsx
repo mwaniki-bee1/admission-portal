@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Printer } from "lucide-react";
 import { usePortalData } from "../../context/PortalDataContext";
+import { INSTITUTION_INFO } from "../../data/catalog";
 import { formatKsh } from "../../data/seedData";
 
 export const AdmissionLettersAdminPage: React.FC = () => {
@@ -102,14 +103,17 @@ export const AdmissionLettersAdminPage: React.FC = () => {
           <header className="border-b-2 border-slate-900 dark:border-slate-700 pb-4 flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs font-extrabold tracking-wider text-indigo-700 dark:text-indigo-400">
-                MINISTRY OF EDUCATION · STATE DEPARTMENT FOR TVET
+                {INSTITUTION_INFO.accreditation.toUpperCase()} · {INSTITUTION_INFO.regNo}
               </p>
               <h2 className="text-xl font-extrabold text-slate-900 dark:text-white mt-1">
                 {center.name}
               </h2>
+              <p className="text-xs italic font-semibold text-amber-700 dark:text-amber-400">
+                {INSTITUTION_INFO.tagline}
+              </p>
               <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-                {center.location} ({center.wardOrSubCounty}) · Coordinator:{" "}
-                {center.coordinatorName} ({center.coordinatorPhone})
+                {center.type === "main" ? INSTITUTION_INFO.location : `${center.location} (${center.wardOrSubCounty})`} · Mobile:{" "}
+                {INSTITUTION_INFO.phone} · {INSTITUTION_INFO.email}
               </p>
             </div>
             <div className="text-right font-mono-code text-xs">
@@ -170,7 +174,7 @@ export const AdmissionLettersAdminPage: React.FC = () => {
               </p>
             ) : (
               <p className="text-xs text-slate-600 dark:text-slate-300">
-                Boarders wishing to reserve beds in Nyayo Hostel Block A or Kirinyaga Hall B may apply through the Student Welfare desk upon reporting.
+                Boarding facilities for both ladies and gentlemen are available at {INSTITUTION_INFO.name} Main Campus. {INSTITUTION_INFO.rplNotice}. Guaranteed field attachment placement applies to all trainees.
               </p>
             )}
           </div>
@@ -180,7 +184,9 @@ export const AdmissionLettersAdminPage: React.FC = () => {
               <p className="font-bold text-slate-800 dark:text-slate-200">
                 Signed: Dean of Students &amp; Welfare
               </p>
-              <p>Kangaru Vocational Training Centre · Embu</p>
+              <p>
+                {INSTITUTION_INFO.name} · {INSTITUTION_INFO.phone} · {INSTITUTION_INFO.email}
+              </p>
             </div>
             <p className="font-mono-code">Portal: kvtc-student-portal.web.app</p>
           </footer>

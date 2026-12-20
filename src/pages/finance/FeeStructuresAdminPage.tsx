@@ -36,7 +36,7 @@ export const FeeStructuresAdminPage: React.FC = () => {
     accessibleCenters[0]?.id || "main_tvet"
   );
   const [course, setCourse] = useState<string>(
-    courses[0]?.name || "Artisan in Building Technology (KNEC)"
+    courses[0]?.name || "Electrical Installation (KNEC Craft)"
   );
   const [level, setLevel] = useState<StudentRecord["level"]>("KNEC Artisan");
   const [term, setTerm] = useState("Term 1 2026");

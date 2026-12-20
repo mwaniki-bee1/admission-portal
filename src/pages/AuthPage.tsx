@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { auth } from "../firebase";
 import {
+  INSTITUTION_INFO,
   validateStrongPassword,
   isValidAdmissionNumber,
 } from "../data/catalog";
@@ -218,8 +219,11 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onNavigate }) => {
               {mode === "signup" && <UserPlus className="w-8 h-8" />}
               {mode === "reset-password" && <KeyRound className="w-8 h-8" />}
             </div>
-            <p className="text-xs font-semibold tracking-wide text-[#007a3d] mb-1">
-              Kangaru Vocational Training Centre
+            <p className="text-xs font-semibold tracking-wide text-[#007a3d] mb-0.5">
+              {INSTITUTION_INFO.name}
+            </p>
+            <p className="text-[11px] font-medium italic text-[#d97706] mb-1.5">
+              {INSTITUTION_INFO.tagline}
             </p>
             <h1 className="text-2xl font-bold text-[#2d3553]">
               {mode === "login" && "Welcome back"}
@@ -398,7 +402,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ mode, onNavigate }) => {
 
             {mode === "login" && (
               <div className="flex items-center justify-between pt-1">
-                <span className="text-xs text-[#565d7b]">TVETA/PUBLIC/VTC/0085/2021</span>
+                <span className="text-xs text-[#565d7b]">
+                  {INSTITUTION_INFO.regNo}
+                </span>
                 <button
                   type="button"
                   onClick={() => onNavigate("reset-password")}

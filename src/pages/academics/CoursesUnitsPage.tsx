@@ -1,13 +1,14 @@
 import React, { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { usePortalData } from "../../context/PortalDataContext";
+import { INSTITUTION_INFO } from "../../data/catalog";
 import { CourseRecord } from "../../types/portal";
 
 export const CoursesUnitsPage: React.FC = () => {
   const { courses, activeCenterObj, saveCourse } = usePortalData();
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
-  const [level, setLevel] = useState<CourseRecord["level"]>("NITA Short Course");
+  const [level, setLevel] = useState<CourseRecord["level"]>("NITA Grade III");
   const [unitCode, setUnitCode] = useState("");
   const [unitTitle, setUnitTitle] = useState("");
 
@@ -22,17 +23,29 @@ export const CoursesUnitsPage: React.FC = () => {
   const handleCreateCourse = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !code.trim()) return;
-    const isEmpowerment =
-      level === "NITA Grade III" || level === "NITA Short Course";
+    const isNita =
+      level === "NITA Grade III" ||
+      level === "NITA Grade II" ||
+      level === "NITA Grade I" ||
+      level === "NITA Short Course";
+    const isRpl = level === "RPL Assessment";
+    const isMod = level === "Modularized Levels 1–5";
+    const examBody: CourseRecord["examBody"] = isRpl
+      ? "RPL"
+      : isMod
+        ? "MODULARIZED"
+        : isNita
+          ? "NITA"
+          : "KNEC";
     saveCourse({
       id: `crs-${Date.now()}`,
       code: code.trim().toUpperCase(),
       name: name.trim(),
       level,
-      examBody: isEmpowerment ? "NITA" : "KNEC",
-      programType: isEmpowerment ? "empowerment_center" : "tvet_regular",
-      departmentName: "Technical Training",
-      durationTerms: isEmpowerment ? 2 : 6,
+      examBody,
+      programType: isNita ? "empowerment_center" : "tvet_regular",
+      departmentName: isRpl ? "RPL & Trade Assessment" : "Technical Training",
+      durationTerms: isRpl ? 1 : isNita ? 2 : 6,
       units:
         unitCode.trim() && unitTitle.trim()
           ? [
@@ -57,14 +70,28 @@ export const CoursesUnitsPage: React.FC = () => {
           Academics &gt; Courses &amp; Units
         </p>
         <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">
-          KNEC, TVET CDACC &amp; NITA Course Catalog
+          NITA, KNEC, MODULARIZED &amp; RPL Course Catalog
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
           {activeCenterObj?.type === "empowerment"
-            ? `Showing NITA / short-course catalog enabled for ${activeCenterObj.name}.`
-            : "Manage institutional programmes and registered curriculum units."}
+            ? `Showing NITA Grades III, II, I trades enabled for ${activeCenterObj.name}.`
+            : `${INSTITUTION_INFO.examBodiesSummary} · ${INSTITUTION_INFO.rplNotice}.`}
         </p>
       </div>
+
+      <section className="bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/60 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="space-y-1">
+          <p className="font-bold text-emerald-900 dark:text-emerald-200">
+            Official {INSTITUTION_INFO.shortName} Intakes: {INSTITUTION_INFO.intakes} ({INSTITUTION_INFO.targetLearners})
+          </p>
+          <p className="text-emerald-800 dark:text-emerald-300">
+            Trades Offered: {INSTITUTION_INFO.officialTrades.join(" · ")}
+          </p>
+        </div>
+        <span className="font-mono-code font-bold text-emerald-800 dark:text-emerald-200 whitespace-nowrap">
+          Part-Time: Ksh. {INSTITUTION_INFO.partTimeMonthlyFee.toLocaleString("en-KE")} / mo
+        </span>
+      </section>
 
       <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {visibleCourses.map((crs) => (
@@ -114,7 +141,7 @@ export const CoursesUnitsPage: React.FC = () => {
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
         <h2 className="text-sm font-bold text-slate-900 dark:text-white mb-4 inline-flex items-center gap-1.5">
           <Plus className="w-4 h-4 text-indigo-600" />
-          <span>Add New KNEC or NITA Programme</span>
+          <span>Add New NITA, KNEC, MODULARIZED or RPL Programme</span>
         </h2>
         <form
           onSubmit={handleCreateCourse}
@@ -141,11 +168,15 @@ export const CoursesUnitsPage: React.FC = () => {
             onChange={(e) => setLevel(e.target.value as CourseRecord["level"])}
             className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
           >
+            <option value="NITA Grade III">NITA Grade III</option>
+            <option value="NITA Grade II">NITA Grade II</option>
+            <option value="NITA Grade I">NITA Grade I</option>
+            <option value="NITA Short Course">NITA Short Course</option>
             <option value="KNEC Artisan">KNEC Artisan</option>
             <option value="KNEC Craft">KNEC Craft</option>
             <option value="KNEC Diploma">KNEC Diploma</option>
-            <option value="NITA Grade III">NITA Grade III</option>
-            <option value="NITA Short Course">NITA Short Course</option>
+            <option value="Modularized Levels 1–5">Modularized Levels 1–5</option>
+            <option value="RPL Assessment">RPL Assessment</option>
           </select>
           <input
             type="text"

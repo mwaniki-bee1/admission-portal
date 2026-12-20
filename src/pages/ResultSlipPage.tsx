@@ -2,7 +2,15 @@ import React, { useState, useEffect } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { Lock, Clock, Printer } from "lucide-react";
 import { db } from "../firebase";
-import { StudentProfile, TermResultDoc, gradeFromScore, formatKes } from "../data/catalog";
+import {
+  INSTITUTION_INFO,
+  StudentProfile,
+  TermResultDoc,
+  gradeFromScore,
+  formatKes,
+} from "../data/catalog";
+import { INITIAL_COURSES } from "../data/seedData";
+import { getEffectiveStudentBilling } from "../utils/feeCalculator";
 import { PortalRoute } from "../types/routes";
 
 interface ResultSlipPageProps {
@@ -26,9 +34,7 @@ export const ResultSlipPage: React.FC<ResultSlipPageProps> = ({
   const [resultDoc, setResultDoc] = useState<TermResultDoc | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const billed = Number(student.totalBilled) || 0;
-  const paid = Number(student.totalPaid) || 0;
-  const balance = billed - paid;
+  const { balance } = getEffectiveStudentBilling(student, INITIAL_COURSES);
 
   useEffect(() => {
     const load = async () => {
@@ -152,13 +158,16 @@ export const ResultSlipPage: React.FC<ResultSlipPageProps> = ({
           <div className="flex flex-col sm:flex-row justify-between gap-4 pb-6 mb-6 border-b-2 border-[#bec3cf]">
             <div>
               <h2 className="text-xl font-extrabold text-[#1e3a8a]">
-                Kangaru Vocational Training Centre
+                {INSTITUTION_INFO.name}
               </h2>
-              <p className="text-sm text-[#565d7b]">
-                Office of the Registrar (Academic Affairs) · Embu, Kenya
+              <p className="text-xs font-semibold italic text-[#d97706]">
+                {INSTITUTION_INFO.tagline}
               </p>
               <p className="text-sm text-[#565d7b]">
-                <strong>TVETA Reg No:</strong> TVETA/PUBLIC/VTC/0085/2021
+                {INSTITUTION_INFO.location} · Mobile: {INSTITUTION_INFO.phone}
+              </p>
+              <p className="text-sm text-[#565d7b]">
+                Email: {INSTITUTION_INFO.email} · <strong>{INSTITUTION_INFO.regNo}</strong>
               </p>
             </div>
             <div className="sm:text-right">

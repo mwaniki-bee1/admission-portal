@@ -132,6 +132,7 @@ interface PortalDataContextValue {
 
   getStudentBalance: (admissionNo: string) => StudentBalanceSummary;
   canAccessCenter: (centerId: string) => boolean;
+  canWriteCenter: (centerId: string) => boolean;
 
   // Academics actions
   createStudentProfile: (student: PreRegisterStudentInput) => Promise<ActionResult & { billedAmount?: number }>;
@@ -144,6 +145,10 @@ interface PortalDataContextValue {
   ) => Promise<ActionResult>;
   saveCourse: (course: CourseRecord) => void;
   updateStudentUnits: (admissionNo: string, units: string[]) => void;
+  updateStudentCourse: (
+    admissionNo: string,
+    courseName: string
+  ) => Promise<ActionResult & { billedAmount?: number; feeUpdated?: boolean }>;
   saveResultSlip: (slip: ResultSlipRecord) => void;
   toggleExamCard: (admissionNo: string, issued: boolean, overrideReason?: string) => void;
 
@@ -673,13 +678,16 @@ export const PortalDataProvider: React.FC<{ children: React.ReactNode }> = ({
       )
     );
 
-    // 7. Reference catalogs (keep institutional defaults ONLY when Firestore collection is empty)
+    // 7. Reference catalogs (keep institutional defaults ONLY when Firestore collection is empty or malformed)
     unsubs.push(
       onSnapshot(
         collection(db, "centers"),
         (snap) => {
           if (!snap.empty) {
-            setCenters(snap.docs.map((d) => ({ ...(d.data() as CenterRecord), id: d.id })));
+            const valid = snap.docs
+              .map((d) => ({ ...(d.data() as CenterRecord), id: d.id }))
+              .filter((c) => typeof c.name === "string" && c.name.trim().length > 0);
+            if (valid.length > 0) setCenters(valid);
           }
         },
         () => {}
@@ -690,9 +698,17 @@ export const PortalDataProvider: React.FC<{ children: React.ReactNode }> = ({
       onSnapshot(
         collection(db, "courses"),
         (snap) => {
-          if (!snap.empty) {
-            setCourses(snap.docs.map((d) => ({ ...(d.data() as CourseRecord), id: d.id })));
+          const valid = snap.docs
+            .map((d) => ({ ...(d.data() as CourseRecord), id: d.id }))
+            .filter((c) => typeof c.name === "string" && c.name.trim().length > 0);
+          if (valid.length === 0) {
+            setCourses(INITIAL_COURSES);
+            return;
           }
+          const byName = new Map<string, CourseRecord>();
+          INITIAL_COURSES.forEach((c) => byName.set(c.name.trim().toLowerCase(), c));
+          valid.forEach((c) => byName.set(c.name.trim().toLowerCase(), c));
+          setCourses(Array.from(byName.values()));
         },
         () => {}
       )
@@ -886,6 +902,17 @@ export const PortalDataProvider: React.FC<{ children: React.ReactNode }> = ({
     [activeCenterFilter]
   );
 
+  // Write permission check based on verified staff claims (independent of top-bar view filter)
+  const canWriteCenter = useCallback(
+    (centerId: string): boolean => {
+      if (staff.department === "super_admin" || staff.centerId === "all") {
+        return true;
+      }
+      return centerId === staff.centerId;
+    },
+    [staff.department, staff.centerId]
+  );
+
   const getStudentBalance = useCallback(
     (admissionNo: string): StudentBalanceSummary => {
       const stu = students.find((s) => s.admissionNo === admissionNo);
@@ -932,7 +959,7 @@ export const PortalDataProvider: React.FC<{ children: React.ReactNode }> = ({
         error: "Guardrail 1: Only Academics or Super Admin can pre-register student profiles.",
       };
     }
-    if (!canAccessCenter(input.centerId)) {
+    if (!canWriteCenter(input.centerId)) {
       return {
         ok: false,
         error: `Branch isolation: Center ${input.centerId} is outside your assigned scope.`,
@@ -1012,7 +1039,9 @@ export const PortalDataProvider: React.FC<{ children: React.ReactNode }> = ({
           status: "Billed",
           term: record.term,
           postedBy: staff.name,
-        }).catch(() => {});
+        }).catch((err) => {
+          console.warn("Student subcollection TermBilling write failed:", err);
+        });
 
         await setDoc(doc(db, "ledger_entries", billTxId), {
           id: billTxId,
@@ -1029,7 +1058,9 @@ export const PortalDataProvider: React.FC<{ children: React.ReactNode }> = ({
           date: nowIso,
           postedBy: staff.name,
           status: "Billed",
-        }).catch(() => {});
+        }).catch((err) => {
+          console.warn("Global ledger TermBilling write failed:", err);
+        });
       } catch (err) {
         return {
           ok: false,
@@ -1093,7 +1124,7 @@ export const PortalDataProvider: React.FC<{ children: React.ReactNode }> = ({
 
     for (const r of rows) {
       const cleanAdm = r.admissionNo.trim().toUpperCase();
-      if (!isValidStructuredAdmissionNo(cleanAdm) || !canAccessCenter(r.centerId)) {
+      if (!isValidStructuredAdmissionNo(cleanAdm) || !canWriteCenter(r.centerId)) {
         continue;
       }
       const parsed = parseStructuredAdmissionNo(cleanAdm);
@@ -1227,9 +1258,12 @@ export const PortalDataProvider: React.FC<{ children: React.ReactNode }> = ({
 
     if (isLiveAuth) {
       try {
+        const currentBilled = Number(stu.totalBilled) || 0;
+        const currentPaid = Number(stu.totalPaid) || 0;
+        const newBilled = currentBilled + fee.total;
         await updateDoc(doc(db, "students", stu.docId), {
-          totalBilled: increment(fee.total),
-          feeBalance: increment(fee.total),
+          totalBilled: newBilled,
+          feeBalance: newBilled - currentPaid,
         });
         await setDoc(doc(db, "students", stu.docId, "transactions", billTxId), {
           date: nowIso,
@@ -1464,6 +1498,140 @@ export const PortalDataProvider: React.FC<{ children: React.ReactNode }> = ({
         (err) => console.error("Failed to update units:", err)
       );
     }
+  };
+
+  const updateStudentCourse: PortalDataContextValue["updateStudentCourse"] = async (
+    admissionNo,
+    courseName
+  ) => {
+    if (staff.department !== "academics" && staff.department !== "super_admin") {
+      return {
+        ok: false,
+        error: "Only Academics or Super Admin can assign or change courses.",
+      };
+    }
+    const stu = students.find((s) => s.admissionNo === admissionNo);
+    if (!stu) return { ok: false, error: "Student not found in roster." };
+    if (!canWriteCenter(stu.centerId)) {
+      return {
+        ok: false,
+        error: `Branch isolation: Center ${stu.centerId} is outside your assigned scope.`,
+      };
+    }
+    const matchedCourse = courses.find((c) => c.name === courseName);
+    if (!matchedCourse) {
+      return { ok: false, error: "Selected course was not found in the catalog." };
+    }
+
+    const fee = resolveCourseFeeAssessment(
+      matchedCourse.name,
+      stu.centerId,
+      matchedCourse.level,
+      feeStructures
+    );
+    const totalPaid = Number(stu.totalPaid) || 0;
+    const shouldUpdateFee = totalPaid === 0 || staff.department === "super_admin";
+    const nextUnits = matchedCourse.units.map((u) => u.code);
+    const nowIso = new Date().toISOString();
+    const invRef = `INV-${nowIso.slice(0, 4)}-${Date.now().toString().slice(-5)}`;
+    const billTxId = `bill-crs-${stu.docId}-${Date.now()}`;
+    const prefix = stu.programType === "empowerment_center" ? "CEC" : "TVET";
+
+    const updatePayload: Record<string, unknown> = {
+      course: matchedCourse.name,
+      programme: matchedCourse.name,
+      level: matchedCourse.level,
+      examBody: matchedCourse.examBody,
+      registeredUnits: nextUnits,
+    };
+
+    if (shouldUpdateFee) {
+      updatePayload.totalBilled = fee.total;
+      updatePayload.feeBalance = Math.max(0, fee.total - totalPaid);
+    }
+
+    if (isLiveAuth) {
+      try {
+        await updateDoc(doc(db, "students", stu.docId), updatePayload);
+        if (shouldUpdateFee) {
+          await setDoc(doc(db, "students", stu.docId, "transactions", billTxId), {
+            date: nowIso,
+            reference: invRef,
+            description: `${stu.term} Tuition & Statutory Fees — ${matchedCourse.name}`,
+            category: "TermBilling",
+            type: "DEBIT",
+            amount: fee.total,
+            status: "Billed",
+            term: stu.term,
+            postedBy: staff.name,
+          }).catch((err) => console.warn("Subcollection billing write warning:", err));
+
+          await setDoc(doc(db, "ledger_entries", billTxId), {
+            id: billTxId,
+            receiptRef: invRef,
+            accountReference: `${prefix}-${stu.admissionNo}`,
+            admissionNo: stu.admissionNo,
+            centerId: stu.centerId,
+            programType: stu.programType,
+            type: "DEBIT",
+            channel: "Term Billing",
+            description: `${stu.term} Tuition & Statutory Fees — ${matchedCourse.name}`,
+            amount: fee.total,
+            term: stu.term,
+            date: nowIso,
+            postedBy: staff.name,
+            status: "Billed",
+          }).catch((err) => console.warn("Global ledger billing write warning:", err));
+        }
+      } catch (err) {
+        return {
+          ok: false,
+          error: formatErr(err, "Could not update student course."),
+        };
+      }
+    } else {
+      setStudents((prev) =>
+        prev.map((s) =>
+          s.docId === stu.docId
+            ? {
+                ...s,
+                course: matchedCourse.name,
+                level: matchedCourse.level,
+                examBody: matchedCourse.examBody,
+                registeredUnits: nextUnits,
+                ...(shouldUpdateFee ? { totalBilled: fee.total } : {}),
+              }
+            : s
+        )
+      );
+      if (shouldUpdateFee) {
+        setGlobalLedgerTxs((prev) => [
+          {
+            id: billTxId,
+            receiptRef: invRef,
+            accountReference: `${prefix}-${stu.admissionNo}`,
+            admissionNo: stu.admissionNo,
+            centerId: stu.centerId,
+            programType: stu.programType,
+            type: "DEBIT",
+            channel: "Term Billing",
+            description: `${stu.term} Tuition & Statutory Fees — ${matchedCourse.name}`,
+            amount: fee.total,
+            term: stu.term,
+            date: nowIso,
+            postedBy: staff.name,
+            status: "Billed",
+          },
+          ...prev,
+        ]);
+      }
+    }
+
+    return {
+      ok: true,
+      billedAmount: shouldUpdateFee ? fee.total : undefined,
+      feeUpdated: shouldUpdateFee,
+    };
   };
 
   const saveResultSlip = (slip: ResultSlipRecord) => {
@@ -2037,11 +2205,13 @@ export const PortalDataProvider: React.FC<{ children: React.ReactNode }> = ({
         admissionClaims,
         getStudentBalance,
         canAccessCenter,
+        canWriteCenter,
         createStudentProfile,
         importStudentsBatch,
         resolveAdmissionClaim,
         saveCourse,
         updateStudentUnits,
+        updateStudentCourse,
         saveResultSlip,
         toggleExamCard,
         billStudentTermFee,

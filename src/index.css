@@ -41,64 +41,78 @@
 .student-portal-root,
 .student-portal-shell {
   min-height: 100vh;
-  background-color: #e0e5ec;
-  color: #3d4468;
+  background-color: #e6ecf2;
+  background-image: linear-gradient(145deg, #eef2f6 0%, #e6ecf2 55%, #dfe7ef 100%);
+  color: #36415c;
 }
 
 .neu-card {
-  background: #e0e5ec;
-  border-radius: 20px;
-  box-shadow: 12px 12px 24px #bec3cf, -12px -12px 24px #ffffff;
+  background: #e6ecf2;
+  border-radius: 22px;
+  box-shadow: 10px 10px 22px #c5ced8, -10px -10px 22px #ffffff;
 }
 
 .neu-card-sm {
-  background: #e0e5ec;
-  border-radius: 14px;
-  box-shadow: 6px 6px 14px #bec3cf, -6px -6px 14px #ffffff;
+  background: #e6ecf2;
+  border-radius: 16px;
+  box-shadow: 6px 6px 14px #c5ced8, -6px -6px 14px #ffffff;
+}
+
+.neu-pill {
+  background: #e6ecf2;
+  border-radius: 9999px;
+  box-shadow: 5px 5px 12px #c5ced8, -5px -5px 12px #ffffff;
+}
+
+.neu-photo-frame {
+  background: #e6ecf2;
+  border-radius: 18px;
+  padding: 6px;
+  box-shadow: 7px 7px 16px #c5ced8, -7px -7px 16px #ffffff;
 }
 
 .neu-inset {
-  background: #e0e5ec;
+  background: #e6ecf2;
   border-radius: 14px;
-  box-shadow: inset 5px 5px 10px #bec3cf, inset -5px -5px 10px #ffffff;
+  box-shadow: inset 5px 5px 10px #c5ced8, inset -5px -5px 10px #ffffff;
 }
 
 .neu-input {
-  background: #e0e5ec;
+  background: #e6ecf2;
   border: none;
   border-radius: 12px;
-  color: #2d3553;
-  box-shadow: inset 4px 4px 8px #bec3cf, inset -4px -4px 8px #ffffff;
+  color: #1f2b48;
+  box-shadow: inset 4px 4px 8px #c5ced8, inset -4px -4px 8px #ffffff;
   outline: none;
   transition: box-shadow 0.2s ease;
 }
 
 .neu-input:focus {
-  box-shadow: inset 2px 2px 5px #bec3cf, inset -2px -2px 5px #ffffff, 0 0 0 2px rgba(30, 58, 138, 0.25);
+  box-shadow: inset 2px 2px 5px #c5ced8, inset -2px -2px 5px #ffffff, 0 0 0 2px rgba(15, 41, 74, 0.22);
 }
 
 .neu-btn {
-  background: #e0e5ec;
+  background: #e6ecf2;
   border: none;
   border-radius: 12px;
-  box-shadow: 5px 5px 12px #bec3cf, -5px -5px 12px #ffffff;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 5px 5px 12px #c5ced8, -5px -5px 12px #ffffff;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
 }
 
 .neu-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 7px 7px 16px #bec3cf, -7px -7px 16px #ffffff;
+  box-shadow: 7px 7px 16px #c5ced8, -7px -7px 16px #ffffff;
 }
 
 .neu-btn:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: inset 3px 3px 6px #bec3cf, inset -3px -3px 6px #ffffff;
+  box-shadow: inset 3px 3px 6px #c5ced8, inset -3px -3px 6px #ffffff;
 }
 
 .neu-btn-pressed {
-  background: #e0e5ec;
+  background: #e6ecf2;
   border-radius: 12px;
-  box-shadow: inset 4px 4px 8px #bec3cf, inset -4px -4px 8px #ffffff;
+  box-shadow: inset 4px 4px 8px #c5ced8, inset -4px -4px 8px #ffffff;
 }
 
 @media print {

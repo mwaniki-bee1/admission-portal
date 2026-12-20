@@ -1,6 +1,13 @@
 import React from "react";
 import { Printer } from "lucide-react";
-import { StudentProfile, calculateTermFee, formatKes } from "../data/catalog";
+import {
+  INSTITUTION_INFO,
+  StudentProfile,
+  formatExamBodyLabel,
+  formatKes,
+} from "../data/catalog";
+import { INITIAL_COURSES } from "../data/seedData";
+import { resolveCourseFeeAssessment } from "../utils/feeCalculator";
 
 interface AdmissionLetterPageProps {
   student: StudentProfile;
@@ -10,8 +17,14 @@ export const AdmissionLetterPage: React.FC<AdmissionLetterPageProps> = ({ studen
   const programme =
     student.programme && student.programme !== "PENDING"
       ? student.programme
-      : "Artisan in Electrical Installation (KNEC)";
-  const termFee = calculateTermFee(programme);
+      : "Electrical Installation (KNEC Craft)";
+  const matchedCourse = INITIAL_COURSES.find((c) => c.name === programme);
+  const termFee = resolveCourseFeeAssessment(
+    programme,
+    matchedCourse?.programType === "empowerment_center" ? "cec_manyatta" : "main_tvet",
+    matchedCourse?.level || "",
+    []
+  );
   const createdStr = student.createdAt
     ? new Date(student.createdAt).toLocaleDateString("en-GB", {
         day: "2-digit",
@@ -47,12 +60,20 @@ export const AdmissionLetterPage: React.FC<AdmissionLetterPageProps> = ({ studen
         <div className="flex flex-col sm:flex-row justify-between gap-4 pb-6 border-b-2 border-[#bec3cf]">
           <div>
             <h2 className="text-xl font-extrabold text-[#1e3a8a]">
-              KANGARU VOCATIONAL TRAINING CENTRE
+              {INSTITUTION_INFO.name.toUpperCase()}
             </h2>
-            <p className="text-[#565d7b]">Office of the Principal &amp; Academic Registrar</p>
-            <p className="text-[#565d7b]">P.O. Box 1200-60100, Embu, Kenya</p>
+            <p className="text-xs font-semibold italic text-[#d97706]">
+              {INSTITUTION_INFO.tagline}
+            </p>
+            <p className="text-[#565d7b] mt-1">
+              {INSTITUTION_INFO.location}
+            </p>
             <p className="text-[#565d7b]">
-              <strong>TVETA Reg No:</strong> TVETA/PUBLIC/VTC/0085/2021
+              Mobile: <strong>{INSTITUTION_INFO.phone}</strong> · Email:{" "}
+              <strong>{INSTITUTION_INFO.email}</strong>
+            </p>
+            <p className="text-[#565d7b]">
+              <strong>{INSTITUTION_INFO.accreditation}</strong> ({INSTITUTION_INFO.regNo})
             </p>
           </div>
           <div className="sm:text-right font-tabular">
@@ -74,11 +95,11 @@ export const AdmissionLetterPage: React.FC<AdmissionLetterPageProps> = ({ studen
         </div>
 
         <h3 className="text-base font-extrabold uppercase underline underline-offset-4 text-[#1e3a8a]">
-          RE: OFFER OF ADMISSION — 2026/2027 ACADEMIC INTAKE
+          RE: OFFER OF ADMISSION — {INSTITUTION_INFO.intakes.toUpperCase()} INTAKE
         </h3>
 
         <p>
-          Following your application to Kangaru Vocational Training Centre, I am pleased to inform you that you have been admitted to pursue:
+          Following your application to {INSTITUTION_INFO.name}, I am pleased to inform you that you have been admitted to pursue:
         </p>
 
         <div className="p-4 rounded-xl bg-[#bec3cf]/20 print-border space-y-1.5">
@@ -86,13 +107,13 @@ export const AdmissionLetterPage: React.FC<AdmissionLetterPageProps> = ({ studen
             <strong>Programme:</strong> {programme}
           </p>
           <p>
-            <strong>Examining Body:</strong>{" "}
-            {programme.includes("(NITA)")
-              ? "National Industrial Training Authority (NITA)"
-              : "Kenya National Examinations Council (KNEC)"}
+            <strong>Examining Body:</strong> {formatExamBodyLabel(programme)}
           </p>
           <p>
             <strong>Study Mode:</strong> {student.studyMode || "Full-Time"} ({student.currentStage || "Term 1"})
+            {student.studyMode === "Part-Time"
+              ? ` — Part-time classes at Ksh. ${formatKes(INSTITUTION_INFO.partTimeMonthlyFee)}/month`
+              : ""}
           </p>
           <p>
             <strong>Term 1 Compulsory Fees:</strong>{" "}
@@ -104,14 +125,19 @@ export const AdmissionLetterPage: React.FC<AdmissionLetterPageProps> = ({ studen
           <p className="font-bold">Reporting Requirements:</p>
           <ol className="list-decimal list-inside space-y-1 text-[#3d4468]">
             <li>Original and copy of your National ID or Birth Certificate.</li>
-            <li>Original and copy of KCSE / KCPE result slip or school leaving certificate.</li>
+            <li>Original and copy of KCPE / KCSE result slip or school leaving certificate ({INSTITUTION_INFO.targetLearners}).</li>
             <li>Two recent passport-size photographs and appropriate workshop PPE / apron.</li>
             <li>Fee payment receipt via M-Pesa Express on the portal or Paybill 123456.</li>
           </ol>
         </div>
 
+        <p className="text-xs text-[#565d7b]">
+          <strong>Why Kangaru VTC:</strong> {INSTITUTION_INFO.highlights.join(" · ")}.{" "}
+          {INSTITUTION_INFO.rplNotice}.
+        </p>
+
         <p>
-          We congratulate you on your admission and welcome you to Kangaru Vocational Training Centre — <em>Technical Training for Life</em>.
+          We congratulate you on your admission and welcome you to {INSTITUTION_INFO.name} — <em>{INSTITUTION_INFO.tagline}</em>.
         </p>
 
         <div className="pt-10 grid grid-cols-2 gap-12 max-w-lg text-xs text-center">

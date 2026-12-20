@@ -316,14 +316,14 @@ export const PortalAuthGate: React.FC<PortalAuthGateProps> = ({
         <div className="bg-[#0F294A] text-white px-6 py-5 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-[11px] font-semibold text-emerald-300">
-              TVETA/PUBLIC/VTC/0085/2021 · Kangaru Vocational Training Centre
+              TVETA &amp; NITA Accredited · TVETA/PUBLIC/VTC/0085/2021 · Technical Training for Life
             </p>
             <h1 className="text-lg sm:text-xl font-extrabold mt-0.5">
               KVTC Unified Student &amp; Staff Oversight Portal
             </h1>
           </div>
           <span className="text-xs font-mono-code text-slate-300">
-            Embu, Kenya · FY 2026/2027
+            0712 177 293 · kangaruvtc@gmail.com
           </span>
         </div>
 

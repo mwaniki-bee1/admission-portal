@@ -1,14 +1,16 @@
 import React, { useState } from "react";
 import { Printer } from "lucide-react";
 import {
+  INSTITUTION_INFO,
   StudentProfile,
   COURSE_FEES,
-  STATUTORY_FEES,
   EXTRA_CHARGES,
-  calculateTermFee,
+  FeeLineItem,
   calculatePartTimeFee,
   formatKes,
 } from "../data/catalog";
+import { INITIAL_COURSES } from "../data/seedData";
+import { resolveCourseFeeAssessment } from "../utils/feeCalculator";
 
 interface ProformaPageProps {
   student: StudentProfile;
@@ -23,26 +25,28 @@ export const ProformaPage: React.FC<ProformaPageProps> = ({ student }) => {
       ? student.programme
       : Object.keys(COURSE_FEES)[0];
 
+  const matchedCourse = INITIAL_COURSES.find((c) => c.name === programme);
+  const resolvedFee = resolveCourseFeeAssessment(
+    programme,
+    matchedCourse?.programType === "empowerment_center" ? "cec_manyatta" : "main_tvet",
+    matchedCourse?.level || "",
+    []
+  );
+
   const isPartTime = selectedTerm === "Part-Time (1 Month)";
   const isTerm1 = selectedTerm.includes("Term 1");
 
-  let items = [];
+  let items: FeeLineItem[] = [];
   if (isPartTime) {
     items = [...calculatePartTimeFee(1, true).items];
   } else if (isTerm1) {
-    items = [...calculateTermFee(programme).items];
+    items = [...resolvedFee.items];
   } else {
-    const course = COURSE_FEES[programme] || { tuition: 15000, workshop: 3000 };
-    const recurringStatutory = STATUTORY_FEES.filter(
+    items = resolvedFee.items.filter(
       (item) =>
         !item.name.toLowerCase().includes("registration & student id") &&
         !item.name.toLowerCase().includes("caution")
     );
-    items = [
-      { name: "Tuition Fee", amount: course.tuition },
-      { name: "Workshop & Practical Materials", amount: course.workshop },
-      ...recurringStatutory,
-    ];
   }
 
   if (includeHostel) {
@@ -116,13 +120,18 @@ export const ProformaPage: React.FC<ProformaPageProps> = ({ student }) => {
         <div className="flex flex-col sm:flex-row justify-between gap-4 pb-6 mb-6 border-b-2 border-[#bec3cf]">
           <div>
             <h2 className="text-xl font-extrabold text-[#2d3553]">
-              Kangaru Vocational Training Centre
+              {INSTITUTION_INFO.name}
             </h2>
-            <p className="text-sm text-[#565d7b]">Office of Finance · Embu, Kenya</p>
-            <p className="text-sm text-[#565d7b]">
-              <strong>TVETA Reg No:</strong> TVETA/PUBLIC/VTC/0085/2021
+            <p className="text-xs font-semibold italic text-[#d97706]">
+              {INSTITUTION_INFO.tagline}
             </p>
-            <p className="text-sm text-[#565d7b]">Email: finance@kangaruvtc.ac.ke</p>
+            <p className="text-sm text-[#565d7b]">{INSTITUTION_INFO.location}</p>
+            <p className="text-sm text-[#565d7b]">
+              Mobile: {INSTITUTION_INFO.phone} · Email: {INSTITUTION_INFO.email}
+            </p>
+            <p className="text-sm text-[#565d7b]">
+              <strong>{INSTITUTION_INFO.accreditation}</strong> ({INSTITUTION_INFO.regNo})
+            </p>
           </div>
           <div className="sm:text-right">
             <h3 className="text-xl font-extrabold text-[#1e3a8a] tracking-wide">

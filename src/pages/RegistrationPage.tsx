@@ -165,7 +165,7 @@ export const RegistrationPage: React.FC<RegistrationPageProps> = ({
           Term &amp; Unit Registration
         </h1>
         <p className="text-sm text-[#565d7b] mt-1">
-          Report for the active academic term and confirm your KNEC / NITA trade modules for examination.
+          Report for the active intake (January, May &amp; September) and confirm your NITA, KNEC, MODULARIZED (Levels 1–5), or RPL trade modules.
         </p>
       </div>
 

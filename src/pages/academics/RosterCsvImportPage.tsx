@@ -1,15 +1,18 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   Clock3,
   Download,
   MailCheck,
+  Pencil,
   Plus,
   ReceiptText,
   ShieldAlert,
   Upload,
   UserCheck,
+  X,
   XCircle,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
@@ -44,8 +47,10 @@ export const RosterCsvImportPage: React.FC = () => {
     admissionClaims,
     activeCenterFilter,
     canAccessCenter,
+    canWriteCenter,
     searchQuery,
     createStudentProfile,
+    updateStudentCourse,
     importStudentsBatch,
     resolveAdmissionClaim,
     billStudentTermFee,
@@ -64,6 +69,14 @@ export const RosterCsvImportPage: React.FC = () => {
   const [billingAdm, setBillingAdm] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
 
+  // Inline course assignment on existing roster rows
+  const [editingAdm, setEditingAdm] = useState<string | null>(null);
+  const [draftCourse, setDraftCourse] = useState("");
+  const [savingCourse, setSavingCourse] = useState(false);
+
+  const canSelectAnyCenter =
+    staff.department === "super_admin" || staff.centerId === "all";
+
   // Single Pre-Registered Student Form
   const [admNo, setAdmNo] = useState("");
   const [fullName, setFullName] = useState("");
@@ -71,9 +84,12 @@ export const RosterCsvImportPage: React.FC = () => {
   const [nationalId, setNationalId] = useState("");
   const [email, setEmail] = useState("");
   const [expectedGmail, setExpectedGmail] = useState("");
-  const [centerId, setCenterId] = useState(
-    activeCenterFilter === "all" ? centers[0]?.id || "main_tvet" : activeCenterFilter
-  );
+  const [centerId, setCenterId] = useState(() => {
+    if (!canSelectAnyCenter) return staff.centerId;
+    return activeCenterFilter === "all"
+      ? centers[0]?.id || "main_tvet"
+      : activeCenterFilter;
+  });
   const [courseName, setCourseName] = useState(courses[0]?.name || "");
   const [formMsg, setFormMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -85,21 +101,40 @@ export const RosterCsvImportPage: React.FC = () => {
   } | null>(null);
 
   useEffect(() => {
+    if (!canSelectAnyCenter) {
+      setCenterId(staff.centerId);
+      return;
+    }
     if (activeCenterFilter !== "all" && centers.some((c) => c.id === activeCenterFilter)) {
       setCenterId(activeCenterFilter);
-    } else if (!centers.some((c) => c.id === centerId) && centers[0]) {
-      setCenterId(centers[0].id);
+    } else if (centers.length > 0) {
+      setCenterId((prev) => (centers.some((c) => c.id === prev) ? prev : centers[0].id));
     }
-  }, [activeCenterFilter, centers, centerId]);
+  }, [activeCenterFilter, centers, canSelectAnyCenter, staff.centerId]);
 
   useEffect(() => {
-    if (!courses.some((c) => c.name === courseName) && courses[0]) {
-      setCourseName(courses[0].name);
-    }
-  }, [courses, courseName]);
+    if (courses.length === 0) return;
+    setCourseName((prev) =>
+      courses.some((c) => c.name === prev) ? prev : courses[0].name
+    );
+  }, [courses]);
 
   const canCreate =
     staff.department === "academics" || staff.department === "super_admin";
+
+  const selectedCenterObj = useMemo(
+    () => centers.find((c) => c.id === centerId) || centers[0],
+    [centers, centerId]
+  );
+
+  const selectedProgramType: ProgramType =
+    selectedCenterObj?.type === "empowerment" ? "empowerment_center" : "tvet_regular";
+
+  const groupedCourses = useMemo(() => {
+    const matching = courses.filter((c) => c.programType === selectedProgramType);
+    const others = courses.filter((c) => c.programType !== selectedProgramType);
+    return { matching, others };
+  }, [courses, selectedProgramType]);
 
   const selectedCourseObj = useMemo(
     () => courses.find((c) => c.name === courseName) || courses[0],
@@ -247,8 +282,8 @@ export const RosterCsvImportPage: React.FC = () => {
   const downloadSampleCsv = () => {
     const sample = [
       "admissionNo,fullName,phone,nationalId,email,centerId,programType,course,level,term,expectedGmail",
-      "B144/36019/2025,Esther Muthoni Njenga,254711902345,40219833,b144.36019.2025@gmail.com,main_tvet,tvet_regular,Artisan in Building Technology (KNEC),KNEC Artisan,Term 2 2026,b144.36019.2025@gmail.com",
-      "CEC/MNY/2026/045,Joseph Kinyua Mutiso,254722883901,41550298,cec.mny.2026.045@gmail.com,cec_manyatta,empowerment_center,Trade Test Grade III in Electrical Wireman (NITA),NITA Grade III,Term 2 2026,",
+      "B144/36019/2025,Esther Muthoni Njenga,254711902345,40219833,b144.36019.2025@gmail.com,main_tvet,tvet_regular,Masonry (KNEC Artisan),KNEC Artisan,Term 2 2026,b144.36019.2025@gmail.com",
+      "CEC/MNY/2026/045,Joseph Kinyua Mutiso,254722883901,41550298,cec.mny.2026.045@gmail.com,cec_manyatta,empowerment_center,Plumbing/PPF (NITA Grades III II I),NITA Grade III,Term 2 2026,",
     ].join("\n");
     const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -371,6 +406,39 @@ export const RosterCsvImportPage: React.FC = () => {
       setRosterFeedback({
         ok: false,
         text: res.error || `Could not bill fee for ${admissionNo}.`,
+      });
+    }
+  };
+
+  const handleStartEditCourse = (stu: StudentRecord) => {
+    setRosterFeedback(null);
+    setEditingAdm(stu.admissionNo);
+    setDraftCourse(
+      courses.some((c) => c.name === stu.course)
+        ? stu.course
+        : courses[0]?.name || stu.course
+    );
+  };
+
+  const handleSaveCourse = async (stu: StudentRecord) => {
+    if (!draftCourse) return;
+    setSavingCourse(true);
+    setRosterFeedback(null);
+    const res = await updateStudentCourse(stu.admissionNo, draftCourse);
+    setSavingCourse(false);
+    if (res.ok) {
+      const feeMsg = res.feeUpdated && res.billedAmount
+        ? ` Term fee updated to ${formatKsh(res.billedAmount)} and synced to Student Portal.`
+        : " Course updated (existing payment ledger preserved).";
+      setRosterFeedback({
+        ok: true,
+        text: `Assigned "${draftCourse}" to ${stu.admissionNo}.${feeMsg}`,
+      });
+      setEditingAdm(null);
+    } else {
+      setRosterFeedback({
+        ok: false,
+        text: res.error || `Could not update course for ${stu.admissionNo}.`,
       });
     }
   };
@@ -600,85 +668,184 @@ export const RosterCsvImportPage: React.FC = () => {
               {formMsg.text}
             </p>
           )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <input
-              type="text"
-              required
-              value={admNo}
-              onChange={(e) => setAdmNo(e.target.value)}
-              placeholder="Admission No (e.g. ICT/109/2025)"
-              className="px-3 py-2 text-xs font-mono-code bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
-            />
-            <input
-              type="text"
-              required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Full Name"
-              className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
-            />
-            <input
-              type="text"
-              required
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="2547XXXXXXXX"
-              className="px-3 py-2 text-xs font-mono-code bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
-            />
-            <input
-              type="text"
-              required
-              value={nationalId}
-              onChange={(e) => setNationalId(e.target.value)}
-              placeholder="National ID / Birth Cert No"
-              className="px-3 py-2 text-xs font-mono-code bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
-            />
-            <input
-              type="email"
-              value={expectedGmail}
-              onChange={(e) => setExpectedGmail(e.target.value)}
-              placeholder="Expected Student Gmail (optional @gmail.com)"
-              className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
-            />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Contact Email (optional)"
-              className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
-            />
-            <select
-              value={centerId}
-              onChange={(e) => setCenterId(e.target.value)}
-              disabled={staff.centerId !== "all"}
-              className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
-            >
-              {centers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <select
-              value={courseName}
-              onChange={(e) => setCourseName(e.target.value)}
-              className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
-            >
-              {courses.map((crs) => (
-                <option key={crs.id} value={crs.name}>
-                  {crs.name}
-                </option>
-              ))}
-            </select>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                Admission No *
+              </span>
+              <input
+                type="text"
+                required
+                value={admNo}
+                onChange={(e) => setAdmNo(e.target.value)}
+                placeholder="e.g. ICT/109/2025"
+                className="w-full px-3 py-2 text-xs font-mono-code bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                Full Name *
+              </span>
+              <input
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="e.g. Mary Wanjiku"
+                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                Phone (M-Pesa) *
+              </span>
+              <input
+                type="text"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="2547XXXXXXXX"
+                className="w-full px-3 py-2 text-xs font-mono-code bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                National ID / Birth Cert *
+              </span>
+              <input
+                type="text"
+                required
+                value={nationalId}
+                onChange={(e) => setNationalId(e.target.value)}
+                placeholder="e.g. 39845120"
+                className="w-full px-3 py-2 text-xs font-mono-code bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                Expected Student Gmail
+              </span>
+              <input
+                type="email"
+                value={expectedGmail}
+                onChange={(e) => setExpectedGmail(e.target.value)}
+                placeholder="optional @gmail.com"
+                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                Contact Email
+              </span>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="optional contact email"
+                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                Campus / Center *
+              </span>
+              <select
+                value={centerId}
+                onChange={(e) => setCenterId(e.target.value)}
+                disabled={!canSelectAnyCenter}
+                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {centers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              {!canSelectAnyCenter && (
+                <span className="block text-[10px] text-amber-700 dark:text-amber-400">
+                  Locked to your assigned campus: {selectedCenterObj?.shortName || staff.centerId}
+                </span>
+              )}
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                Course / Programme *
+              </span>
+              <select
+                value={courseName}
+                onChange={(e) => setCourseName(e.target.value)}
+                className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg"
+              >
+                {groupedCourses.matching.length > 0 && (
+                  <optgroup
+                    label={
+                      selectedProgramType === "empowerment_center"
+                        ? "MCA Empowerment Center Programmes"
+                        : "Main TVET Programmes"
+                    }
+                  >
+                    {groupedCourses.matching.map((crs) => (
+                      <option key={crs.id} value={crs.name}>
+                        {crs.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {groupedCourses.others.length > 0 && (
+                  <optgroup label="All Other Programmes">
+                    {groupedCourses.others.map((crs) => (
+                      <option key={crs.id} value={crs.name}>
+                        {crs.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </label>
           </div>
-          {feePreview && (
-            <div className="p-3 rounded-lg bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/60 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-indigo-900 dark:text-indigo-200 font-medium">
-                Automatic Term Fee Allocation ({selectedCourseObj?.level}):
-              </span>
-              <span className="font-mono-code font-extrabold text-indigo-700 dark:text-indigo-300 tabular-kes">
-                {formatKsh(feePreview.total)} ({feePreview.items.length} voteheads)
-              </span>
+          {feePreview && selectedCourseObj && (
+            <div className="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-900/60 overflow-hidden">
+              <div className="px-4 py-2.5 border-b border-indigo-200/80 dark:border-indigo-900/60 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <ReceiptText className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                  <span className="font-bold text-indigo-950 dark:text-indigo-100">
+                    Term Fee Breakdown — {selectedCourseObj.name}
+                  </span>
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
+                    {feePreview.source === "fee_structure"
+                      ? "Official Fee Structure"
+                      : feePreview.source === "catalog"
+                        ? "Standard Course Fee"
+                        : "Level Default"}
+                  </span>
+                </div>
+                <span className="text-[11px] text-indigo-800/80 dark:text-indigo-300">
+                  {selectedCenterObj?.shortName || centerId} · {selectedCourseObj.level} · {selectedCourseObj.examBody}
+                </span>
+              </div>
+              <div className="px-4 py-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1.5 text-xs">
+                {feePreview.items.map((item) => (
+                  <div
+                    key={item.name}
+                    className="flex items-center justify-between gap-2 py-0.5 border-b border-indigo-200/40 dark:border-indigo-900/40 last:border-b-0"
+                  >
+                    <span className="text-slate-700 dark:text-slate-200 truncate">
+                      {item.name}
+                    </span>
+                    <span className="font-mono-code font-semibold text-slate-900 dark:text-white tabular-kes whitespace-nowrap">
+                      {formatKsh(item.amount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="px-4 py-2.5 bg-indigo-100/60 dark:bg-indigo-950/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-indigo-900 dark:text-indigo-200">
+                  Automatically billed to the student ledger and visible in the Student Portal upon saving.
+                </span>
+                <span className="font-mono-code text-sm font-extrabold text-indigo-800 dark:text-indigo-200 tabular-kes">
+                  Total Term Fee: {formatKsh(feePreview.total)}
+                </span>
+              </div>
             </div>
           )}
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -854,13 +1021,81 @@ export const RosterCsvImportPage: React.FC = () => {
                       {centers.find((c) => c.id === stu.centerId)?.shortName ||
                         stu.centerId}
                     </td>
-                    <td className="py-3 px-3 text-xs">
-                      <p className="font-medium text-slate-800 dark:text-slate-200">
-                        {stu.course}
-                      </p>
-                      <p className="text-slate-500">
-                        {stu.level} · {stu.term}
-                      </p>
+                    <td className="py-3 px-3 text-xs min-w-[230px]">
+                      {editingAdm === stu.admissionNo ? (
+                        (() => {
+                          const draftCourseObj = courses.find((c) => c.name === draftCourse);
+                          const draftFee = draftCourseObj
+                            ? resolveCourseFeeAssessment(
+                                draftCourseObj.name,
+                                stu.centerId,
+                                draftCourseObj.level,
+                                feeStructures
+                              )
+                            : null;
+                          return (
+                            <div className="space-y-1.5">
+                              <select
+                                value={draftCourse}
+                                onChange={(e) => setDraftCourse(e.target.value)}
+                                className="w-full px-2 py-1.5 text-xs bg-slate-50 dark:bg-slate-800 border border-indigo-300 dark:border-indigo-700 rounded-md"
+                              >
+                                {courses.map((crs) => (
+                                  <option key={crs.id} value={crs.name}>
+                                    {crs.name}
+                                  </option>
+                                ))}
+                              </select>
+                              {draftFee && (
+                                <p className="text-[11px] font-mono-code text-indigo-700 dark:text-indigo-300 tabular-kes">
+                                  Term Fee: {formatKsh(draftFee.total)} ({draftFee.items.length} voteheads)
+                                </p>
+                              )}
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={savingCourse}
+                                  onClick={() => void handleSaveCourse(stu)}
+                                  className="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                >
+                                  <Check className="w-3 h-3" />
+                                  {savingCourse ? "Saving..." : "Save"}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={savingCourse}
+                                  onClick={() => setEditingAdm(null)}
+                                  className="px-2 py-1 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                                >
+                                  <X className="w-3 h-3" />
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })()
+                      ) : (
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-medium text-slate-800 dark:text-slate-200">
+                              {stu.course}
+                            </p>
+                            <p className="text-slate-500">
+                              {stu.level} · {stu.term}
+                            </p>
+                          </div>
+                          {canCreate && canWriteCenter(stu.centerId) && (
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditCourse(stu)}
+                              title="Assign or change course"
+                              className="p-1.5 rounded-md text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition-colors cursor-pointer shrink-0"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-3 text-right text-xs whitespace-nowrap">
                       {needsBilling ? (

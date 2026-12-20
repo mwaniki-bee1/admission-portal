@@ -1,53 +1,93 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Printer } from "lucide-react";
 import {
+  INSTITUTION_INFO,
   StudentProfile,
   COURSE_FEES,
-  STATUTORY_FEES,
   EXTRA_CHARGES,
+  formatExamBodyLabel,
   formatKes,
 } from "../data/catalog";
+import { INITIAL_COURSES } from "../data/seedData";
+import { resolveCourseFeeAssessment } from "../utils/feeCalculator";
 
 interface FeeStructurePageProps {
   student: StudentProfile;
 }
 
 export const FeeStructurePage: React.FC<FeeStructurePageProps> = ({ student }) => {
-  const courses = Object.keys(COURSE_FEES);
-  const defaultCourse = COURSE_FEES[student.programme]
-    ? student.programme
-    : courses[0];
+  const courses = useMemo(() => {
+    const unique = new Set<string>([
+      ...INITIAL_COURSES.map((c) => c.name),
+      ...Object.keys(COURSE_FEES),
+    ]);
+    if (student.programme && student.programme !== "PENDING") {
+      unique.add(student.programme);
+    }
+    return Array.from(unique);
+  }, [student.programme]);
+
+  const defaultCourse =
+    student.programme && student.programme !== "PENDING" && courses.includes(student.programme)
+      ? student.programme
+      : courses[0];
 
   const [selectedCourse, setSelectedCourse] = useState(defaultCourse);
 
-  const course = COURSE_FEES[selectedCourse] || { tuition: 15000, workshop: 3000 };
+  useEffect(() => {
+    if (student.programme && student.programme !== "PENDING") {
+      setSelectedCourse(student.programme);
+    }
+  }, [student.programme]);
 
-  const statutoryRows = STATUTORY_FEES.map(({ name, amount }) => {
-    const isOneOff =
-      name.toLowerCase().includes("registration & student id") ||
-      name.toLowerCase().includes("caution");
-    const t1 = amount;
-    const t2 = isOneOff ? 0 : amount;
-    const t3 = isOneOff ? 0 : amount;
-    return { name, t1, t2, t3, annual: t1 + t2 + t3 };
-  });
+  const matchedCourse = INITIAL_COURSES.find((c) => c.name === selectedCourse);
+  const assessment = useMemo(
+    () =>
+      resolveCourseFeeAssessment(
+        selectedCourse,
+        matchedCourse?.programType === "empowerment_center" ? "cec_manyatta" : "main_tvet",
+        matchedCourse?.level || "",
+        []
+      ),
+    [selectedCourse, matchedCourse]
+  );
 
-  const coreRows = [
-    {
-      name: "Tuition Fee",
-      t1: course.tuition,
-      t2: course.tuition,
-      t3: course.tuition,
-      annual: course.tuition * 3,
-    },
-    {
-      name: "Workshop & Practical Training Materials",
-      t1: course.workshop,
-      t2: course.workshop,
-      t3: course.workshop,
-      annual: course.workshop * 3,
-    },
-  ];
+  const isCoreTuitionOrWorkshop = (name: string) => {
+    const lower = name.toLowerCase();
+    return (
+      lower.includes("tuition") ||
+      lower.includes("workshop") ||
+      lower.includes("practical materials")
+    );
+  };
+
+  const isOneOffCharge = (name: string) => {
+    const lower = name.toLowerCase();
+    return (
+      lower.includes("registration & student id") ||
+      lower.includes("caution")
+    );
+  };
+
+  const statutoryRows = assessment.items
+    .filter((i) => !isCoreTuitionOrWorkshop(i.name))
+    .map(({ name, amount }) => {
+      const oneOff = isOneOffCharge(name);
+      const t1 = amount;
+      const t2 = oneOff ? 0 : amount;
+      const t3 = oneOff ? 0 : amount;
+      return { name, t1, t2, t3, annual: t1 + t2 + t3 };
+    });
+
+  const coreRows = assessment.items
+    .filter((i) => isCoreTuitionOrWorkshop(i.name))
+    .map(({ name, amount }) => ({
+      name,
+      t1: amount,
+      t2: amount,
+      t3: amount,
+      annual: amount * 3,
+    }));
 
   const allCompulsory = [...statutoryRows, ...coreRows];
   const totalT1 = allCompulsory.reduce((s, r) => s + r.t1, 0);
@@ -101,13 +141,16 @@ export const FeeStructurePage: React.FC<FeeStructurePageProps> = ({ student }) =
         <div className="flex flex-col sm:flex-row justify-between gap-4 pb-6 mb-6 border-b-2 border-[#bec3cf]">
           <div>
             <h2 className="text-xl font-extrabold text-[#2d3553]">
-              Kangaru Vocational Training Centre
+              {INSTITUTION_INFO.name}
             </h2>
-            <p className="text-sm text-[#565d7b]">
-              Office of the Registrar (Academic Affairs) · Embu, Kenya
+            <p className="text-xs font-semibold italic text-[#d97706]">
+              {INSTITUTION_INFO.tagline}
             </p>
             <p className="text-sm text-[#565d7b]">
-              <strong>TVETA Reg No:</strong> TVETA/PUBLIC/VTC/0085/2021
+              {INSTITUTION_INFO.location} · Mobile: {INSTITUTION_INFO.phone}
+            </p>
+            <p className="text-sm text-[#565d7b]">
+              Email: {INSTITUTION_INFO.email} · <strong>{INSTITUTION_INFO.regNo}</strong>
             </p>
           </div>
           <div className="sm:text-right">
@@ -115,7 +158,7 @@ export const FeeStructurePage: React.FC<FeeStructurePageProps> = ({ student }) =
               FEE STRUCTURE
             </h3>
             <p className="text-sm mt-1 font-tabular">
-              <strong>Academic Year:</strong> 2026/2027
+              <strong>Intakes:</strong> {INSTITUTION_INFO.intakes}
             </p>
           </div>
         </div>
@@ -125,9 +168,7 @@ export const FeeStructurePage: React.FC<FeeStructurePageProps> = ({ student }) =
             {selectedCourse}
           </h4>
           <p className="text-sm font-semibold text-[#1e3a8a] mt-1">
-            {selectedCourse.includes("(NITA)")
-              ? "National Industrial Training Authority (NITA) Trade Test — 2026/2027 Intake"
-              : "Kenya National Examinations Council (KNEC) Artisan — 2026/2027 Intake"}
+            {formatExamBodyLabel(selectedCourse)} · 2026/2027 Intake
           </p>
         </div>
 
@@ -212,7 +253,10 @@ export const FeeStructurePage: React.FC<FeeStructurePageProps> = ({ student }) =
               Fees must be paid via M-Pesa STK Push on the Student Portal or official Kangaru VTC Paybill (123456).
             </li>
             <li>
-              Optional Hostel Accommodation (Ksh. 6,500 per term) and Part-Time monthly schedules (Ksh. 1,500/month) are billed when opted in.
+              Optional Hostel Accommodation (Ksh. 6,500 per term) for both ladies and gentlemen, and Part-Time classes at Ksh. 1,500 per month are billed when opted in.
+            </li>
+            <li>
+              {INSTITUTION_INFO.rplNotice}. Government Funding and guaranteed field attachment placement are available. Admissions open for {INSTITUTION_INFO.targetLearners} in {INSTITUTION_INFO.intakes}.
             </li>
             <li>
               Candidates must clear 100% of billed fees prior to downloading their Examination Card or Result Slip.
