@@ -1,4 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode, useCallback, useEffect, useState } from "react";
+import React, { Component, ErrorInfo, lazy, ReactNode, Suspense, useCallback, useEffect, useState } from "react";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
 import { collection, doc, limit, onSnapshot, query, where } from "firebase/firestore";
 import { auth, db } from "./firebase";
@@ -31,30 +31,76 @@ import {
   useAuth,
 } from "./context/AuthContext";
 import { PortalDataProvider, usePortalData } from "./context/PortalDataContext";
-import { AdminShell } from "./components/layout/AdminShell";
 import { AdminRoute, AdmissionClaimRecord } from "./types/portal";
-import { OverviewDashboard } from "./pages/dashboard/OverviewDashboard";
-import { AnalyticsReportsPage } from "./pages/dashboard/AnalyticsReportsPage";
-import { EmpowermentCentersPage } from "./pages/dashboard/EmpowermentCentersPage";
-import { SecurityAuditLogsPage } from "./pages/dashboard/SecurityAuditLogsPage";
-import { AcademicCalendarPage } from "./pages/dashboard/AcademicCalendarPage";
-import { EventsIntakesPage } from "./pages/dashboard/EventsIntakesPage";
-import { WorkflowKanbanPage } from "./pages/dashboard/WorkflowKanbanPage";
-import { RosterCsvImportPage } from "./pages/academics/RosterCsvImportPage";
-import { CoursesUnitsPage } from "./pages/academics/CoursesUnitsPage";
-import { TermUnitRegistrationPage } from "./pages/academics/TermUnitRegistrationPage";
-import { ResultSlipsMigrationPage } from "./pages/academics/ResultSlipsMigrationPage";
-import { ExamCardsAdminPage } from "./pages/academics/ExamCardsAdminPage";
-import { MpesaDarajaLedgerPage } from "./pages/finance/MpesaDarajaLedgerPage";
-import { OpeningBalancesPage } from "./pages/finance/OpeningBalancesPage";
-import { ReceiptDisputeQueuePage } from "./pages/finance/ReceiptDisputeQueuePage";
-import { FeeStructuresAdminPage } from "./pages/finance/FeeStructuresAdminPage";
-import { ProformaStatementsPage } from "./pages/finance/ProformaStatementsPage";
-import { AccountActivationsPage } from "./pages/welfare/AccountActivationsPage";
-import { AdmissionLettersAdminPage } from "./pages/welfare/AdmissionLettersAdminPage";
-import { RoomBookingAdminPage } from "./pages/welfare/RoomBookingAdminPage";
-import { RepairRequestsAdminPage } from "./pages/welfare/RepairRequestsAdminPage";
-import { ClearanceWorkflowAdminPage } from "./pages/welfare/ClearanceWorkflowAdminPage";
+const AdminShell = lazy(() =>
+  import("./components/layout/AdminShell").then((m) => ({ default: m.AdminShell }))
+);
+const OverviewDashboard = lazy(() =>
+  import("./pages/dashboard/OverviewDashboard").then((m) => ({ default: m.OverviewDashboard }))
+);
+const AnalyticsReportsPage = lazy(() =>
+  import("./pages/dashboard/AnalyticsReportsPage").then((m) => ({ default: m.AnalyticsReportsPage }))
+);
+const EmpowermentCentersPage = lazy(() =>
+  import("./pages/dashboard/EmpowermentCentersPage").then((m) => ({ default: m.EmpowermentCentersPage }))
+);
+const SecurityAuditLogsPage = lazy(() =>
+  import("./pages/dashboard/SecurityAuditLogsPage").then((m) => ({ default: m.SecurityAuditLogsPage }))
+);
+const AcademicCalendarPage = lazy(() =>
+  import("./pages/dashboard/AcademicCalendarPage").then((m) => ({ default: m.AcademicCalendarPage }))
+);
+const EventsIntakesPage = lazy(() =>
+  import("./pages/dashboard/EventsIntakesPage").then((m) => ({ default: m.EventsIntakesPage }))
+);
+const WorkflowKanbanPage = lazy(() =>
+  import("./pages/dashboard/WorkflowKanbanPage").then((m) => ({ default: m.WorkflowKanbanPage }))
+);
+const RosterCsvImportPage = lazy(() =>
+  import("./pages/academics/RosterCsvImportPage").then((m) => ({ default: m.RosterCsvImportPage }))
+);
+const CoursesUnitsPage = lazy(() =>
+  import("./pages/academics/CoursesUnitsPage").then((m) => ({ default: m.CoursesUnitsPage }))
+);
+const TermUnitRegistrationPage = lazy(() =>
+  import("./pages/academics/TermUnitRegistrationPage").then((m) => ({ default: m.TermUnitRegistrationPage }))
+);
+const ResultSlipsMigrationPage = lazy(() =>
+  import("./pages/academics/ResultSlipsMigrationPage").then((m) => ({ default: m.ResultSlipsMigrationPage }))
+);
+const ExamCardsAdminPage = lazy(() =>
+  import("./pages/academics/ExamCardsAdminPage").then((m) => ({ default: m.ExamCardsAdminPage }))
+);
+const MpesaDarajaLedgerPage = lazy(() =>
+  import("./pages/finance/MpesaDarajaLedgerPage").then((m) => ({ default: m.MpesaDarajaLedgerPage }))
+);
+const OpeningBalancesPage = lazy(() =>
+  import("./pages/finance/OpeningBalancesPage").then((m) => ({ default: m.OpeningBalancesPage }))
+);
+const ReceiptDisputeQueuePage = lazy(() =>
+  import("./pages/finance/ReceiptDisputeQueuePage").then((m) => ({ default: m.ReceiptDisputeQueuePage }))
+);
+const FeeStructuresAdminPage = lazy(() =>
+  import("./pages/finance/FeeStructuresAdminPage").then((m) => ({ default: m.FeeStructuresAdminPage }))
+);
+const ProformaStatementsPage = lazy(() =>
+  import("./pages/finance/ProformaStatementsPage").then((m) => ({ default: m.ProformaStatementsPage }))
+);
+const AccountActivationsPage = lazy(() =>
+  import("./pages/welfare/AccountActivationsPage").then((m) => ({ default: m.AccountActivationsPage }))
+);
+const AdmissionLettersAdminPage = lazy(() =>
+  import("./pages/welfare/AdmissionLettersAdminPage").then((m) => ({ default: m.AdmissionLettersAdminPage }))
+);
+const RoomBookingAdminPage = lazy(() =>
+  import("./pages/welfare/RoomBookingAdminPage").then((m) => ({ default: m.RoomBookingAdminPage }))
+);
+const RepairRequestsAdminPage = lazy(() =>
+  import("./pages/welfare/RepairRequestsAdminPage").then((m) => ({ default: m.RepairRequestsAdminPage }))
+);
+const ClearanceWorkflowAdminPage = lazy(() =>
+  import("./pages/welfare/ClearanceWorkflowAdminPage").then((m) => ({ default: m.ClearanceWorkflowAdminPage }))
+);
 
 interface ErrorBoundaryState {
   hasError: boolean;
@@ -210,13 +256,34 @@ const AdminPortalRouter: React.FC<{ onExitToLogin: () => void }> = ({
   };
 
   return (
-    <AdminShell
-      activeRoute={activeRoute}
-      onNavigate={setActiveRoute}
-      onExitToLogin={onExitToLogin}
+    <Suspense
+      fallback={
+        <div className="student-portal-root flex items-center justify-center p-6">
+          <div className="neu-card px-8 py-6 text-center space-y-2">
+            <div className="w-8 h-8 border-4 border-[#1e3a8a]/20 border-t-[#1e3a8a] rounded-full animate-spin mx-auto" />
+            <p className="text-sm font-semibold text-[#565d7b]">
+              Loading Admin Portal...
+            </p>
+          </div>
+        </div>
+      }
     >
-      {renderPage()}
-    </AdminShell>
+      <AdminShell
+        activeRoute={activeRoute}
+        onNavigate={setActiveRoute}
+        onExitToLogin={onExitToLogin}
+      >
+        <Suspense
+          fallback={
+            <div className="py-12 text-center text-sm font-medium text-gray-500">
+              Loading module...
+            </div>
+          }
+        >
+          {renderPage()}
+        </Suspense>
+      </AdminShell>
+    </Suspense>
   );
 };
 
